@@ -1,7 +1,7 @@
 # TX Monitor technical design
 
 Version 3 in progress, 28 December 2026. Built: errors, performance, logs, metrics, dashboards,
-alerts, uptime and AI monitoring. Not yet: the final checks.
+alerts, uptime and AI monitoring. The final checks passed.
 
 ## Purpose and scope
 Developers add OpenTelemetry to their apps. TX Monitor keeps the errors, groups repeats into issues
@@ -54,6 +54,9 @@ Approved attributes are listed in `PrivacyFilter`. Request bodies, headers, cook
 user IDs and unknown attributes are dropped before Kafka. `TextMasker` hides emails, tokens,
 passwords, amounts, UUIDs and long numbers in messages and stack traces. Free text can still hold
 private data that no pattern recognises.
+
+Amounts are hidden when they have a currency, follow a word such as "total", or are 10,000 or more with
+two decimals. A smaller bare number such as 8528.52 stays, because tariff codes look the same.
 
 ## Database
 `projects`, `project_keys`, `events`, `issues`, `outbox` and `access_tokens`, managed by Flyway. Events
@@ -166,6 +169,24 @@ and logs with a `gen_ai.` event name are dropped, even when a project saves its 
 of an AI library is treated like any other error message: it is masked, but could quote a prompt.
 Agent spans around the calls are not counted. If two libraries both measure the same call, it counts
 twice.
+
+## Final checks
+
+28 December 2026, on one laptop, with the 512 MB limits of `docker-compose.yml`. For 75 seconds, about
+57 errors, 2,100 spans, 570 logs and 140 measurements were confirmed each second, while the worker,
+API, Kafka, PostgreSQL and ClickHouse were killed and started again, one after the other.
+
+| Check | Result |
+|---|---|
+| Confirmed errors that were lost | 0 of 4,240; none was saved twice |
+| Confirmed spans that were lost | 0 of 159,000 |
+| Planted email, password, card, token and amount | Found in no Kafka topic, table or program log |
+| Most memory | API 404 MB, worker 383 MB, Kafka 488 MB, ClickHouse 110 MB, PostgreSQL 72 MB |
+| Time to confirm an error | Half within 11 ms; during crashes up to a few seconds |
+
+The checks led to fixes: large amounts without a currency are masked, a crashed worker is replaced after
+15 instead of 45 seconds, native memory is limited, and an outage no longer logs a line per message.
+Not checked: a power failure, where Kafka can lose what the disk had not written yet.
 
 ## Desktop app
 Tauri and React with the TX Navigator theme and components. The access token stays in the system

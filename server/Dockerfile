@@ -12,4 +12,6 @@ WORKDIR /app
 COPY --from=build /src/build/libs/tx-monitor-server-0.1.0.jar app.jar
 USER monitor
 EXPOSE 8090
+# Each thread otherwise keeps its own pool of native memory, which nearly fills the 512 MB limit.
+ENV MALLOC_ARENA_MAX=2
 ENTRYPOINT ["java", "-jar", "app.jar"]

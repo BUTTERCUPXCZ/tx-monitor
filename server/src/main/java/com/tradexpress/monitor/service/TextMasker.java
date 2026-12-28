@@ -29,6 +29,13 @@ public class TextMasker {
           rule(
               "(?i)(?<![\\w$])(?:[₱$€£¥]|\\b(?:PHP|USD|EUR|JPY|CNY)\\s?)\\d[\\d,]*+(?:\\.\\d++)?",
               "[amount]"),
+          // Without a currency, only what can hardly be anything else. Tariff codes such as 8528.52
+          // look like amounts and are needed to fix errors, so a bare number of that size stays.
+          rule(
+              "(?i)\\b((?:amount|total|subtotal|price|paid|payment|balance|cost|fee|salary)"
+                  + "[\"']?\\s{0,3}(?:[:=]|is|of|was)?\\s{0,3}[\"']?)\\d[\\d,]*+\\.\\d{2}(?![\\d.])",
+              "$1[amount]"),
+          rule("(?<![\\w.,])(?:\\d{1,3}(?:,\\d{3})++|\\d{5,12})\\.\\d{2}(?![\\w.])", "[amount]"),
           rule("(?<![\\w.])\\+?\\d(?:[ -]?\\d){8,40}+", "[number]"));
 
   public String mask(String text) {

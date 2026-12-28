@@ -63,10 +63,10 @@ function SidebarContent({ route, live, dark, onToggleTheme, onClose, close }: Si
       </div>
       <nav aria-label="Main menu" className="min-h-0 flex-1 overflow-y-auto px-3 pt-2 pb-4">
         <ul className="flex flex-col">
+          <li className="py-px"><NavButton icon={BarChartSquare02} current={route.view === 'dashboards'} onPress={go({ view: 'dashboards' })}>Dashboards</NavButton></li>
           <li className="py-px"><NavButton icon={AlertTriangle} current={route.view === 'issues' || route.view === 'issue'} onPress={go({ view: 'issues' })}>Issues</NavButton></li>
           <li className="py-px"><NavButton icon={LineChartUp01} current={route.view === 'performance'} onPress={go({ view: 'performance' })}>Performance</NavButton></li>
           <li className="py-px"><NavButton icon={Dataflow03} current={route.view === 'traces' || route.view === 'trace'} onPress={go({ view: 'traces' })}>Traces</NavButton></li>
-          <li className="py-px"><NavButton icon={BarChartSquare02} current={route.view === 'dashboards'} onPress={go({ view: 'dashboards' })}>Dashboards</NavButton></li>
           <li className="py-px"><NavButton icon={Activity} current={route.view === 'uptime'} onPress={go({ view: 'uptime' })}>Uptime</NavButton></li>
           <li className="py-px"><NavButton icon={Stars01} current={route.view === 'ai'} onPress={go({ view: 'ai' })}>AI</NavButton></li>
           <li className="py-px"><NavButton icon={Bell01} detail={firing > 0 && `${firing} active now`} current={route.view === 'alerts'} onPress={go({ view: 'alerts' })}>Alerts</NavButton></li>
