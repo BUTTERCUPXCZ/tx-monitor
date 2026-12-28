@@ -1,3 +1,5 @@
+import type { Arrival } from './arrival'
+
 export type Level = 'INFO' | 'WARNING' | 'ERROR' | 'FATAL'
 export type IssueStatus = 'OPEN' | 'RESOLVED' | 'IGNORED'
 export type Platform = 'REACT' | 'SPRING_BOOT' | 'FASTAPI'
@@ -73,6 +75,8 @@ export interface Project {
   appPackages: string[]
   storeLogs: boolean
   keys: ProjectKey[]
+  /** Kinds that never arrived are left out. */
+  arrivals: Arrival[]
 }
 
 export interface FilterOptions {

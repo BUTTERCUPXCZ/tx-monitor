@@ -208,6 +208,17 @@ The checks led to fixes: large amounts without a currency are masked, a crashed 
 15 instead of 45 seconds, native memory is limited, and an outage no longer logs a line per message.
 Not checked: a power failure, where Kafka can lose what the disk had not written yet.
 
+## Connecting an app
+
+`GET /connect.sh` and `GET /connect/tx-monitor-react.tgz` need no sign-in, because they hold nothing private; the
+project key is part of the command that the desktop app shows. The script checks the key and the server first,
+compares the Java agent with a fixed SHA-256, and writes `tx-monitor.env` or `src/monitoring.ts`. Gradle gets the
+agent through an init script and Maven through a property, so no build file changes.
+
+The API notes in memory what each project sends and saves it to `project_signals` every 2 seconds, so apps never
+wait for that. A project is **Connected** when something arrived in the last 3 minutes. Without that, an app that
+measures itself has **No data**; a React app only has **No recent data**, because it sends nothing while unused.
+
 ## Load test
 
 28 December 2026, with k6 on the same laptop and the memory limits of `docker-compose.yml`, 8 seconds for each

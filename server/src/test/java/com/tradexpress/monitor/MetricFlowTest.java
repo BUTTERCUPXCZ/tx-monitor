@@ -8,6 +8,7 @@ import java.net.URI;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.List;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.stream.Collectors;
@@ -32,6 +33,27 @@ import tools.jackson.databind.JsonNode;
       "tx-monitor.bootstrap[2].key=txm_0000000000000000000000000000000c"
     })
 class MetricFlowTest extends TelemetryTestBase {
+  @Test
+  void showsWhatAnAppSendsOnceItIsConnected() {
+    assertThat(send('b', "{}", "/v1/traces")).isEqualTo(200);
+    assertThat(send('b', spans(span(id(900), 5, 200, "/first")), "/v1/traces")).isEqualTo(200);
+    // Another test sends measurements of the same project.
+    await()
+        .atMost(Duration.ofSeconds(10))
+        .untilAsserted(() ->
+            assertThat(arrivals("Limited")).contains("REQUESTS").doesNotContain("LOGS", "ERRORS"));
+  }
+
+  @Test
+  void handsOutTheSetupCommandWithoutSigningIn() {
+    for (String path : List.of("/connect.sh", "/connect/tx-monitor-react.tgz")) {
+      var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path)).build();
+      assertThat(exchange(request).statusCode()).as(path).isEqualTo(200);
+    }
+    var other = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/connect/x"));
+    assertThat(exchange(other.build()).statusCode()).isEqualTo(401);
+  }
+
   @Test
   void calculatesGraphsAndCountsRepeatsOnce() {
     long minute = System.currentTimeMillis() - 180_000;
@@ -127,6 +149,15 @@ class MetricFlowTest extends TelemetryTestBase {
     assertThat(get("/alerts").get(0).get("endedAt").isNull()).isFalse();
     send("POST", "/alert-rules", rule(project, "SLOW", 0), 400);
     send("POST", "/alert-rules", rule(999, "SLOW", 5), 404);
+  }
+
+  private List<String> arrivals(String name) {
+    return get("/projects")
+        .valueStream()
+        .filter(project -> project.get("name").asString().equals(name))
+        .flatMap(project -> project.get("arrivals").valueStream())
+        .map(arrival -> arrival.get("signal").asString())
+        .toList();
   }
 
   private int count(long project) {

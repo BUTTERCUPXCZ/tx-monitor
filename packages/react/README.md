@@ -5,6 +5,8 @@ them. Built on OpenTelemetry; its browser packages are experimental, so their ve
 
 ## Connect an app
 
+The desktop app shows one command that does steps 1 to 3. By hand:
+
 1. Build this package once: `pnpm install && pnpm build`.
 2. In your app: `pnpm add "file:/path/to/tx-monitor/packages/react"`.
 3. Create `src/monitoring.ts`. The desktop app shows this step with your project key filled in.

@@ -3,6 +3,7 @@ package com.tradexpress.monitor.security;
 import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -15,8 +16,8 @@ import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 /**
- * Everything is for the admin, except health, signing in, and ingest, which checks project keys
- * itself.
+ * Everything is for the admin, except health, signing in, connecting an app, and ingest, which
+ * checks project keys itself.
  */
 @Configuration
 public class SecurityConfig {
@@ -25,6 +26,9 @@ public class SecurityConfig {
     return http.authorizeHttpRequests(requests ->
             requests
                 .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR)
+                .permitAll()
+                // The setup command and the React package hold nothing private.
+                .requestMatchers(HttpMethod.GET, "/connect.sh", "/connect/tx-monitor-react.tgz")
                 .permitAll()
                 .requestMatchers("/health/**", "/v1/logs", "/v1/traces", "/v1/metrics")
                 .permitAll()

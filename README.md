@@ -39,6 +39,21 @@ Open http://localhost:5180, press the buttons, wait about five seconds, then run
 | 9094 | Kafka |
 | 8123 | ClickHouse, for performance data, logs and metrics |
 
+## Connect your own app
+
+In the desktop app, create a project and open **Connect your app**. It shows one command to run in the folder of
+your app, on Linux or macOS:
+
+```bash
+curl -fsSL http://localhost:8090/connect.sh | bash -s -- http://localhost:8090 fastapi txm_…
+```
+
+It lists what it will do and asks first, never changes your code, and can be run again. `--live` sends memory and
+CPU every 2 instead of 10 seconds, and `--yes` answers every question with yes. Afterwards the project shows
+**Connected**. The same steps are there to follow by hand.
+
+After changes in `packages/react`, run `scripts/pack-react.sh`: the server hands out that package to React apps.
+
 ## Desktop app
 
 ```bash
@@ -87,7 +102,7 @@ reset the password.
 | `GET /filters`, `GET /status` | Filter values; number of messages that could not be saved |
 | `GET /stream` | Live updates (Server-Sent Events) |
 | `PATCH /projects/{id}` with `"storeLogs":true` | Save the logs of this project |
-| `GET/POST /projects`, `PATCH/DELETE /projects/{id}` | Projects. Deleting one **also deletes its issues, errors, alerts and measurements** |
+| `GET/POST /projects`, `PATCH/DELETE /projects/{id}` | Projects; `arrivals` says when each kind of data last arrived. Deleting one **also deletes its issues, errors, alerts and measurements** |
 | `POST /projects/{id}/keys`, `PATCH /keys/{id}` | Add a key; turn a key on or off |
 
 Errors are deleted after 30 days (`TX_MONITOR_RETENTION_DAYS`). Issues and their counts stay.

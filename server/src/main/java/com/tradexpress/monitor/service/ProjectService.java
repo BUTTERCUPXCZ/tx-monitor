@@ -3,6 +3,7 @@ package com.tradexpress.monitor.service;
 import com.tradexpress.monitor.dto.ProjectRequest;
 import com.tradexpress.monitor.dto.ProjectUpdate;
 import com.tradexpress.monitor.dto.ProjectView;
+import com.tradexpress.monitor.dto.ProjectView.Arrival;
 import com.tradexpress.monitor.exception.NotFoundException;
 import com.tradexpress.monitor.exception.TelemetryException;
 import com.tradexpress.monitor.model.Project;
@@ -11,10 +12,12 @@ import com.tradexpress.monitor.repository.LogRepository;
 import com.tradexpress.monitor.repository.MetricRepository;
 import com.tradexpress.monitor.repository.ProjectKeyRepository;
 import com.tradexpress.monitor.repository.ProjectRepository;
+import com.tradexpress.monitor.repository.SignalRepository;
 import com.tradexpress.monitor.repository.SpanRepository;
 import java.security.SecureRandom;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Profile;
@@ -35,6 +38,7 @@ public class ProjectService {
   private final SpanRepository spans;
   private final LogRepository logs;
   private final MetricRepository metrics;
+  private final SignalRepository signals;
   private final SecureRandom random = new SecureRandom();
 
   public ProjectService(
@@ -43,18 +47,23 @@ public class ProjectService {
       ProjectKeyService knownKeys,
       SpanRepository spans,
       LogRepository logs,
-      MetricRepository metrics) {
+      MetricRepository metrics,
+      SignalRepository signals) {
     this.projects = projects;
     this.keys = keys;
     this.knownKeys = knownKeys;
     this.spans = spans;
     this.logs = logs;
     this.metrics = metrics;
+    this.signals = signals;
   }
 
   @Transactional(readOnly = true)
   public List<ProjectView> list() {
-    return projects.findAll(Sort.by("name")).stream().map(this::view).toList();
+    Map<Long, List<Arrival>> arrivals = signals.findAll();
+    return projects.findAll(Sort.by("name")).stream()
+        .map(project -> view(project, arrivals.getOrDefault(project.getId(), List.of())))
+        .toList();
   }
 
   public ProjectView create(ProjectRequest request) {
@@ -119,6 +128,10 @@ public class ProjectService {
   }
 
   private ProjectView view(Project project) {
+    return view(project, signals.findAll().getOrDefault(project.getId(), List.of()));
+  }
+
+  private ProjectView view(Project project, List<Arrival> arrivals) {
     List<ProjectView.KeyView> keyViews =
         keys.findByProjectIdOrderById(project.getId()).stream()
             .map(k -> new ProjectView.KeyView(k.getId(), k.getPublicKey(), k.isActive()))
@@ -129,6 +142,7 @@ public class ProjectService {
         project.getPlatform(),
         project.getAppPackages(),
         project.isStoreLogs(),
-        keyViews);
+        keyViews,
+        arrivals);
   }
 }

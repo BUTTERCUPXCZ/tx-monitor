@@ -3,8 +3,12 @@ package com.tradexpress.monitor.controller;
 import com.google.protobuf.InvalidProtocolBufferException;
 import com.google.protobuf.Message;
 import com.google.protobuf.util.JsonFormat;
+import com.tradexpress.monitor.dto.IngestResult;
 import com.tradexpress.monitor.dto.KnownProject;
+import com.tradexpress.monitor.dto.RawError;
+import com.tradexpress.monitor.dto.Signal;
 import com.tradexpress.monitor.exception.IngestException;
+import com.tradexpress.monitor.service.ArrivalTracker;
 import com.tradexpress.monitor.service.ErrorExtractor;
 import com.tradexpress.monitor.service.IngestService;
 import com.tradexpress.monitor.service.LogIngestService;
@@ -21,6 +25,7 @@ import io.opentelemetry.proto.collector.trace.v1.ExportTraceServiceResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -43,6 +48,7 @@ public class OtlpController {
   private final SpanIngestService spans;
   private final LogIngestService logs;
   private final MetricIngestService metrics;
+  private final ArrivalTracker arrivals;
 
   public OtlpController(
       ProjectKeyService keys,
@@ -51,7 +57,8 @@ public class OtlpController {
       IngestService ingest,
       SpanIngestService spans,
       LogIngestService logs,
-      MetricIngestService metrics) {
+      MetricIngestService metrics,
+      ArrivalTracker arrivals) {
     this.keys = keys;
     this.decoder = decoder;
     this.extractor = extractor;
@@ -59,6 +66,7 @@ public class OtlpController {
     this.spans = spans;
     this.logs = logs;
     this.metrics = metrics;
+    this.arrivals = arrivals;
   }
 
   @PostMapping("/v1/logs")
@@ -69,8 +77,11 @@ public class OtlpController {
     decode(request, json, body);
     ExportLogsServiceRequest records = body.build();
     // Errors go first: they matter more than logs.
-    int rejected = ingest.ingest(project.id(), extractor.fromLogs(records, json)).rejected();
+    int rejected = errors(project.id(), extractor.fromLogs(records, json));
     rejected += logs.ingest(project, records, json).rejected();
+    if (records.getResourceLogsCount() > 0) {
+      arrivals.arrived(project.id(), Signal.LOGS);
+    }
     var response = ExportLogsServiceResponse.newBuilder();
     if (rejected > 0) {
       response
@@ -89,8 +100,11 @@ public class OtlpController {
     decode(request, json, body);
     ExportTraceServiceRequest traces = body.build();
     // Errors go first: they matter more than performance data.
-    int rejected = ingest.ingest(projectId, extractor.fromTraces(traces, json)).rejected();
+    int rejected = errors(projectId, extractor.fromTraces(traces, json));
     rejected += spans.ingest(projectId, traces, json).rejected();
+    if (traces.getResourceSpansCount() > 0) {
+      arrivals.arrived(projectId, Signal.REQUESTS);
+    }
     var response = ExportTraceServiceResponse.newBuilder();
     if (rejected > 0) {
       response.getPartialSuccessBuilder().setRejectedSpans(rejected).setErrorMessage(LIMIT_MESSAGE);
@@ -105,6 +119,9 @@ public class OtlpController {
     var body = ExportMetricsServiceRequest.newBuilder();
     decode(request, json, body);
     int rejected = metrics.ingest(projectId, body.build()).rejected();
+    if (body.getResourceMetricsCount() > 0) {
+      arrivals.arrived(projectId, Signal.METRICS);
+    }
     var response = ExportMetricsServiceResponse.newBuilder();
     if (rejected > 0) {
       response
@@ -113,6 +130,15 @@ public class OtlpController {
           .setErrorMessage(LIMIT_MESSAGE);
     }
     return reply(response.build(), json);
+  }
+
+  /** Returns how many were refused. */
+  private int errors(long projectId, List<RawError> errors) {
+    IngestResult result = ingest.ingest(projectId, errors);
+    if (result.accepted() > 0) {
+      arrivals.arrived(projectId, Signal.ERRORS);
+    }
+    return result.rejected();
   }
 
   private void decode(HttpServletRequest request, boolean json, Message.Builder builder)
