@@ -2,7 +2,7 @@
 
 Collects errors and performance data from frontend and backend apps through OpenTelemetry. The desktop
 app groups errors into issues, shows graphs of how fast, busy and healthy each app is, searches
-their logs, and notifies you when an app is slow or fails often. React apps connect with [our package](packages/react/README.md), which links their errors to the backend error behind them.
+their logs, follows calls of AI models, and notifies you when an app is slow, fails often or is down. React apps connect with [our package](packages/react/README.md), which links their errors to the backend error behind them.
 See [the technical design](docs/technical-design.md) and [the test report](docs/mvp-test-report.md).
 
 ## Start
@@ -73,6 +73,8 @@ Every `/api/v1` address needs the header `Authorization: Bearer <TXM_ACCESS_TOKE
 | `GET /metrics?projectId=&metric=&range=` | One metric over time |
 | `GET/POST /dashboards`, `PATCH/DELETE /dashboards/{id}` | Your own dashboards; `charts` holds up to 20 graphs |
 | `GET/POST /alert-rules`, `PATCH/DELETE /alert-rules/{id}` | Limits; `kind` is `SLOW` (milliseconds) or `FAILING` (percent) |
+| `GET /uptime?range=`, `POST /uptime`, `PATCH/DELETE /uptime/{id}` | Addresses that are checked every minute, with their history |
+| `GET /ai?range=&projectId=` | Calls, tokens, times and failures of AI models; without `projectId` for all apps |
 | `GET /alerts` | The newest 50 times that a limit was passed |
 | `GET /filters`, `GET /status` | Filter values; number of messages that could not be saved |
 | `GET /stream` | Live updates (Server-Sent Events) |
@@ -81,7 +83,7 @@ Every `/api/v1` address needs the header `Authorization: Bearer <TXM_ACCESS_TOKE
 | `POST /projects/{id}/keys`, `PATCH /keys/{id}` | Add a key; turn a key on or off |
 
 Errors are deleted after 30 days (`TX_MONITOR_RETENTION_DAYS`). Issues and their counts stay.
-Performance data and logs are deleted after 7 days, metrics and past alerts after 30 days. One project saves at most 2,000,000 steps
+Performance data and logs are deleted after 7 days, metrics, uptime results and past alerts after 30 days. One project saves at most 2,000,000 steps
 (`TX_MONITOR_TELEMETRY_SPANS_PER_DAY`), 1,000,000 logs (`TX_MONITOR_TELEMETRY_LOGS_PER_DAY`) and
 1,000,000 measurements (`TX_MONITOR_TELEMETRY_METRICS_PER_DAY`) a day; the rest of that day is dropped, errors never are.
 
@@ -89,6 +91,9 @@ Logs are saved only for projects where this is turned on: Projects, Settings, Sa
 
 These retention times are set when the tables are created. Changing
 `TX_MONITOR_TELEMETRY_RETENTION_DAYS` or `TX_MONITOR_TELEMETRY_METRIC_RETENTION_DAYS` later has no effect on existing tables.
+
+Uptime checks run in the worker. When it runs in Docker, `localhost` means the container itself, so apps
+on this computer can only be checked when the worker runs directly: `scripts/run-server.sh worker`.
 
 ## Check
 

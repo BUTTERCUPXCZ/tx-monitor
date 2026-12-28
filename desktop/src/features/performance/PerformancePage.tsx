@@ -1,10 +1,10 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Folder, LineChartUp01 } from '@untitledui/icons'
-import type { ReactNode } from 'react'
 import { Choice } from '@/components/app/Choice'
 import { ChoiceSelect } from '@/components/app/ChoiceSelect'
 import { EmptyNote, ErrorNote, Loading } from '@/components/app/Notice'
 import { PageHeader } from '@/components/app/PageHeader'
+import { Total, Totals } from '@/components/app/Totals'
 import { Button } from '@/components/base/buttons/button'
 import { navigate } from '@/hooks/use-route'
 import { api } from '@/lib/api'
@@ -102,7 +102,7 @@ function Overview({ project, kind, filters, onChange }: OverviewProps) {
   return (
     <div className={cx('flex flex-col gap-5', overview.isPlaceholderData && 'opacity-60')}>
       {problem}
-      <Totals total={overview.data.total} things={things} canFail={kind !== 'PAGE'} />
+      <Overall total={overview.data.total} things={things} canFail={kind !== 'PAGE'} />
       <Graphs data={overview.data} range={range} things={things} canFail={kind !== 'PAGE'} moment={filters.moment} onSelect={(moment) => onChange({ moment })} />
       <div className="grid items-start gap-5 xl:grid-cols-2">
         <SlowestEndpoints
@@ -117,18 +117,11 @@ function Overview({ project, kind, filters, onChange }: OverviewProps) {
   )
 }
 
-const Totals = ({ total, things, canFail }: { total: Performance['total']; things: string; canFail: boolean }) => (
-  <dl className="grid grid-cols-2 gap-x-6 gap-y-4 rounded-xl bg-primary px-5 py-4 shadow-xs ring-1 ring-secondary lg:grid-cols-4">
+const Overall = ({ total, things, canFail }: { total: Performance['total']; things: string; canFail: boolean }) => (
+  <Totals>
     <Total name="Typical time">{duration(total.typicalMs)}</Total>
     <Total name="Slow time">{duration(total.slowMs)}</Total>
     <Total name={things}>{formatCount(total.count)}</Total>
     {canFail && <Total name="Failed">{percent(share(total.failed, total.count))}</Total>}
-  </dl>
-)
-
-const Total = ({ name, children }: { name: string; children: ReactNode }) => (
-  <div>
-    <dt className="text-sm text-tertiary">{name}</dt>
-    <dd className="mt-1 text-display-xs font-semibold text-primary">{children}</dd>
-  </div>
+  </Totals>
 )

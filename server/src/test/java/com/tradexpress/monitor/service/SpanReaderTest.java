@@ -71,6 +71,35 @@ class SpanReaderTest {
   }
 
   @Test
+  void keepsModelAndTokensOfAnAiCallButNotTheConversation() {
+    SpanRow row =
+        read(
+            Span.SpanKind.SPAN_KIND_CLIENT,
+            "chat PLANTED question",
+            Map.of(
+                "gen_ai.request.model", "big-model-4-5-20250929",
+                "gen_ai.operation.name", "chat",
+                "gen_ai.usage.prompt_tokens", "1200",
+                "gen_ai.prompt.0.content", "PLANTED",
+                "gen_ai.output.messages", "PLANTED"));
+    assertThat(row.kind()).isEqualTo(SpanKind.AI);
+    assertThat(row.name()).isEqualTo("chat big-model-4-5-20250929");
+    assertThat(row.endpoint()).isEqualTo("big-model-4-5-20250929");
+    assertThat(row.attributes()).containsEntry("gen_ai.usage.input_tokens", "1200");
+    assertThat(row.toString()).doesNotContain("PLANTED");
+  }
+
+  @Test
+  void doesNotCountAnAgentAsAModelCall() {
+    SpanRow row =
+        read(
+            Span.SpanKind.SPAN_KIND_INTERNAL,
+            "invoke_agent",
+            Map.of("gen_ai.request.model", "m", "gen_ai.operation.name", "invoke_agent"));
+    assertThat(row.kind()).isEqualTo(SpanKind.INTERNAL);
+  }
+
+  @Test
   void leavesOutSpansThatDoNotCount() {
     var good = span(NOW, Span.SpanKind.SPAN_KIND_SERVER, "x", Map.of());
     var request =

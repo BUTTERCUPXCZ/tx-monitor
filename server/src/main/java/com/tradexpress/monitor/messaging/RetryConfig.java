@@ -26,7 +26,7 @@ public class RetryConfig extends RetryTopicConfigurationSupport {
   @Bean
   TaskScheduler retryScheduler() {
     ThreadPoolTaskScheduler scheduler = new ThreadPoolTaskScheduler();
-    scheduler.setPoolSize(3);
+    scheduler.setPoolSize(5);
     return scheduler;
   }
 

@@ -133,7 +133,7 @@ export interface TraceStep {
   parentId: string
   projectId: number
   projectName: string
-  kind: RequestKind | 'CONSUMER' | 'PRODUCER' | 'INTERNAL'
+  kind: RequestKind | 'AI' | 'CONSUMER' | 'PRODUCER' | 'INTERNAL'
   name: string
   endpoint: string
   startedAt: string
@@ -195,14 +195,16 @@ export interface Dashboard {
   charts: Chart[]
 }
 
-export type AlertKind = 'SLOW' | 'FAILING'
+export type AlertKind = 'SLOW' | 'FAILING' | 'DOWN'
 
-/** The limit is in milliseconds for SLOW and in percent for FAILING. */
+/** The limit is in milliseconds for SLOW, in percent for FAILING, and in failed checks for DOWN. */
 export interface AlertRule {
   id: number
   projectId: number
   projectName: string
   platform: Platform
+  /** The uptime check of a DOWN alert. */
+  checkName: string | null
   kind: AlertKind
   threshold: number
   active: boolean
@@ -213,9 +215,58 @@ export interface Alert {
   id: number
   projectId: number
   projectName: string
+  checkName: string | null
   kind: AlertKind
   threshold: number
   worst: number
   startedAt: string
   endedAt: string | null
+}
+
+export interface UptimeCheck {
+  id: number
+  projectId: number
+  projectName: string
+  name: string
+  url: string
+  active: boolean
+  /** Null before the first check. */
+  up: boolean | null
+  checkedAt: string | null
+  durationMs: number | null
+  problem: string | null
+}
+
+export interface UptimePoint {
+  time: string
+  count: number
+  failed: number
+  typicalMs: number | null
+}
+
+export interface Uptime {
+  check: UptimeCheck
+  points: UptimePoint[]
+}
+
+export interface AiNumbers {
+  count: number
+  failed: number
+  inputTokens: number
+  outputTokens: number
+  typicalMs: number | null
+  slowMs: number | null
+}
+
+export interface AiModel {
+  model: string
+  provider: string
+  numbers: AiNumbers
+}
+
+export interface AiOverview {
+  total: AiNumbers
+  stepSeconds: number
+  points: { time: string; numbers: AiNumbers }[]
+  models: AiModel[]
 }

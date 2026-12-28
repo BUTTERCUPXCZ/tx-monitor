@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { AlertTriangle, BarChartSquare02, Bell01, File06, Folder, LayoutLeft, LineChartUp01, Moon01, Settings01, Sun, XClose } from '@untitledui/icons'
+import { Activity, AlertTriangle, BarChartSquare02, Bell01, File06, Folder, LayoutLeft, LineChartUp01, Moon01, Settings01, Stars01, Sun, XClose } from '@untitledui/icons'
 import type { ReactNode } from 'react'
 import { NavButton } from '@/components/application/app-navigation/nav-button'
 import { Dialog, Modal, ModalOverlay } from '@/components/application/modals/modal'
@@ -66,6 +66,8 @@ function SidebarContent({ route, live, dark, onToggleTheme, onClose, close }: Si
           <li className="py-px"><NavButton icon={AlertTriangle} current={route.view === 'issues' || route.view === 'issue'} onPress={go({ view: 'issues' })}>Issues</NavButton></li>
           <li className="py-px"><NavButton icon={LineChartUp01} current={route.view === 'performance' || route.view === 'trace'} onPress={go({ view: 'performance' })}>Performance</NavButton></li>
           <li className="py-px"><NavButton icon={BarChartSquare02} current={route.view === 'dashboards'} onPress={go({ view: 'dashboards' })}>Dashboards</NavButton></li>
+          <li className="py-px"><NavButton icon={Activity} current={route.view === 'uptime'} onPress={go({ view: 'uptime' })}>Uptime</NavButton></li>
+          <li className="py-px"><NavButton icon={Stars01} current={route.view === 'ai'} onPress={go({ view: 'ai' })}>AI</NavButton></li>
           <li className="py-px"><NavButton icon={Bell01} detail={firing > 0 && `${firing} active now`} current={route.view === 'alerts'} onPress={go({ view: 'alerts' })}>Alerts</NavButton></li>
           <li className="py-px"><NavButton icon={File06} current={route.view === 'logs'} onPress={go({ view: 'logs' })}>Logs</NavButton></li>
           <li className="py-px"><NavButton icon={Folder} current={route.view === 'projects'} onPress={go({ view: 'projects' })}>Projects</NavButton></li>

@@ -4,6 +4,8 @@ export type Route =
   | { view: 'performance' }
   | { view: 'dashboards' }
   | { view: 'alerts' }
+  | { view: 'uptime' }
+  | { view: 'ai' }
   | { view: 'logs' }
   | { view: 'trace'; traceId: string }
   | { view: 'projects'; id?: number }
@@ -17,6 +19,8 @@ export function parseRoute(hash: string): Route {
   if (view === 'performance') return { view: 'performance' }
   if (view === 'dashboards') return { view: 'dashboards' }
   if (view === 'alerts') return { view: 'alerts' }
+  if (view === 'uptime') return { view: 'uptime' }
+  if (view === 'ai') return { view: 'ai' }
   if (view === 'logs') return { view: 'logs' }
   if (view === 'traces' && id && /^[0-9a-f]{32}$/.test(id)) return { view: 'trace', traceId: id }
   if (view === 'projects') return { view: 'projects', id: number }

@@ -77,6 +77,10 @@ startMonitor({
       title: 'Optional: Python logs only warnings and errors at first. To also see info logs, add this to main.py',
       code: 'logging.basicConfig(level=logging.INFO)',
     },
+    {
+      title: 'Optional: if the app calls OpenAI, measure models, tokens and time. Prompts and answers are not saved',
+      code: 'uv add opentelemetry-instrumentation-openai-v2',
+    },
   ],
 }
 

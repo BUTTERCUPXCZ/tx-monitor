@@ -1,5 +1,7 @@
 package com.tradexpress.monitor.service;
 
+import static java.util.Map.entry;
+
 import java.net.URI;
 import java.util.Map;
 import java.util.Set;
@@ -20,6 +22,12 @@ public class AttributeFilter {
 
   private static final String SQL = "db.query.text";
 
+  private static final String MODEL = "gen_ai.request.model";
+  private static final String ANSWERING_MODEL = "gen_ai.response.model";
+
+  /** Model names often end with a date, which the masker would take for a private number. */
+  private static final Pattern MODEL_NAME = Pattern.compile("[\\w./:+-]{1,200}(?:@[\\d-]{1,20})?");
+
   private static final Pattern PATH_ID =
       Pattern.compile("(?<=/)(?!v\\d{1,2}(?:/|$))[^/\\d]*+\\d[^/]*+");
 
@@ -37,6 +45,12 @@ public class AttributeFilter {
           SQL,
           "db.system.name",
           "error.type",
+          "gen_ai.operation.name",
+          "gen_ai.provider.name",
+          MODEL,
+          ANSWERING_MODEL,
+          "gen_ai.usage.input_tokens",
+          "gen_ai.usage.output_tokens",
           "host.name",
           "http.request.method",
           "http.response.status_code",
@@ -61,15 +75,18 @@ public class AttributeFilter {
 
   /** Older attribute names that some libraries still send, mapped to the current ones. */
   private static final Map<String, String> RENAMED =
-      Map.of(
-          "db.operation", "db.operation.name",
-          "db.sql.table", "db.collection.name",
-          "db.statement", SQL,
-          "db.system", "db.system.name",
-          "http.method", "http.request.method",
-          "http.status_code", "http.response.status_code",
-          "http.user_agent", "user_agent.original",
-          "net.peer.name", "server.address");
+      Map.ofEntries(
+          entry("db.operation", "db.operation.name"),
+          entry("db.sql.table", "db.collection.name"),
+          entry("db.statement", SQL),
+          entry("db.system", "db.system.name"),
+          entry("http.method", "http.request.method"),
+          entry("http.status_code", "http.response.status_code"),
+          entry("http.user_agent", "user_agent.original"),
+          entry("net.peer.name", "server.address"),
+          entry("gen_ai.system", "gen_ai.provider.name"),
+          entry("gen_ai.usage.prompt_tokens", "gen_ai.usage.input_tokens"),
+          entry("gen_ai.usage.completion_tokens", "gen_ai.usage.output_tokens"));
 
   private final TextMasker masker;
 
@@ -83,8 +100,7 @@ public class AttributeFilter {
     source.forEach((key, value) -> {
       String name = RENAMED.getOrDefault(key, key);
       if (APPROVED.contains(name) && !value.isEmpty()) {
-        String text = name.equals(SQL) ? SqlMasker.mask(value) : value;
-        kept.put(name, clean(text, name.equals(STEPS) ? MAX_STEPS : MAX_VALUE));
+        kept.put(name, value(name, value));
       }
     });
     String path = path(source);
@@ -92,6 +108,15 @@ public class AttributeFilter {
       kept.put("url.path", clean(path, MAX_VALUE));
     }
     return kept;
+  }
+
+  private String value(String name, String value) {
+    boolean isModel = name.equals(MODEL) || name.equals(ANSWERING_MODEL);
+    if (isModel && MODEL_NAME.matcher(value).matches()) {
+      return value;
+    }
+    String text = name.equals(SQL) ? SqlMasker.mask(value) : value;
+    return clean(text, name.equals(STEPS) ? MAX_STEPS : MAX_VALUE);
   }
 
   /** Keeps the path only, and hides path parts that contain digits because they are often IDs. */

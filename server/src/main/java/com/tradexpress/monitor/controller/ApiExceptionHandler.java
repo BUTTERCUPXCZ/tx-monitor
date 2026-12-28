@@ -14,13 +14,15 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 /** Answers with the standard problem format. Database texts are never sent to the client. */
 @RestControllerAdvice(
     assignableTypes = {
+      AiController.class,
       AlertController.class,
       DashboardController.class,
       IssueController.class,
       LogController.class,
       MetricController.class,
       PerformanceController.class,
-      ProjectController.class
+      ProjectController.class,
+      UptimeController.class
     })
 public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
   private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);

@@ -6,6 +6,7 @@ import com.tradexpress.monitor.dto.AlertView;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -13,10 +14,10 @@ import org.springframework.stereotype.Repository;
 public class AlertRepository {
   private static final String RULES =
       """
-      SELECT r.id, r.project_id, p.name AS project_name, p.platform, r.kind, r.threshold, r.active,
-             a.started_at AS firing_since
+      SELECT r.id, r.project_id, p.name AS project_name, p.platform, c.name AS check_name, r.kind, r.threshold, r.active, a.started_at AS firing_since
         FROM alert_rules r
         JOIN projects p ON p.id = r.project_id
+        LEFT JOIN uptime_checks c ON c.id = r.check_id
         LEFT JOIN alerts a ON a.rule_id = r.id AND a.ended_at IS NULL
       """;
 
@@ -28,6 +29,21 @@ public class AlertRepository {
 
   public List<AlertRule> findRules() {
     return jdbc.sql(RULES + " ORDER BY p.name, r.kind, r.id").query(AlertRule.class).list();
+  }
+
+  public Optional<AlertRule> findRuleOfCheck(long checkId) {
+    return jdbc.sql(RULES + " WHERE r.check_id = ?")
+        .param(checkId)
+        .query(AlertRule.class)
+        .optional();
+  }
+
+  public void insertRuleOfCheck(long projectId, long checkId, double threshold) {
+    jdbc.sql(
+            "INSERT INTO alert_rules (project_id, check_id, kind, threshold)"
+                + " VALUES (?, ?, 'DOWN', ?)")
+        .params(projectId, checkId, threshold)
+        .update();
   }
 
   public long insertRule(long projectId, AlertKind kind, double threshold) {
@@ -46,19 +62,21 @@ public class AlertRepository {
         == 1;
   }
 
+  /** The rule of an uptime check stays as long as the check. */
   public void deleteRule(long id) {
-    jdbc.sql("DELETE FROM alert_rules WHERE id = ?").param(id).update();
+    jdbc.sql("DELETE FROM alert_rules WHERE id = ? AND check_id IS NULL").param(id).update();
   }
 
   /** Newest first. */
   public List<AlertView> findAlerts(int limit) {
     return jdbc.sql(
             """
-            SELECT a.id, r.project_id, p.name AS project_name, r.kind, a.threshold, a.worst,
-                   a.started_at, a.ended_at
+            SELECT a.id, r.project_id, p.name AS project_name, c.name AS check_name, r.kind,
+                   a.threshold, a.worst, a.started_at, a.ended_at
               FROM alerts a
               JOIN alert_rules r ON r.id = a.rule_id
               JOIN projects p ON p.id = r.project_id
+              LEFT JOIN uptime_checks c ON c.id = r.check_id
              ORDER BY a.started_at DESC, a.id DESC LIMIT ?
             """)
         .param(limit)

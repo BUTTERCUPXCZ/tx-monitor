@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { ChoiceSelect } from '@/components/app/ChoiceSelect'
 import { FormDialog } from '@/components/app/FormDialog'
 import { TextField } from '@/components/app/TextField'
-import { ALERT_WORDS, readLimit } from '@/lib/alerts'
+import { ALERT_WORDS, readLimit, subjectOf } from '@/lib/alerts'
 import { api } from '@/lib/api'
 import type { AlertKind, AlertRule, Project } from '@/lib/types'
 
@@ -15,6 +15,7 @@ const KINDS = [
 const HELP: Record<AlertKind, string> = {
   SLOW: 'You are told when more than 5 of 100 requests or page loads take longer than this.',
   FAILING: 'You are told when more requests than this fail.',
+  DOWN: 'An address is checked every minute. One lost answer is common, so 2 is a good limit.',
 }
 
 interface Props {
@@ -43,7 +44,7 @@ export function RuleDialog({ projects, rule, onClose }: Props) {
   }
   return (
     <FormDialog
-      title={rule ? `Change the limit for ${rule.projectName}` : 'New alert'}
+      title={rule ? `Change the limit for ${subjectOf(rule)}` : 'New alert'}
       description="The notification appears on this computer while TX Monitor is running."
       submitLabel={rule ? 'Save limit' : 'Create alert'}
       canSubmit={limit !== null}
@@ -60,7 +61,7 @@ export function RuleDialog({ projects, rule, onClose }: Props) {
       )}
       <TextField
         label={ALERT_WORDS[kind].limitLabel}
-        hint={limit === null ? `Enter a number above 0, up to ${ALERT_WORDS[kind].most}.` : HELP[kind]}
+        hint={limit === null ? `Enter a ${kind === 'DOWN' ? 'whole ' : ''}number above 0, up to ${ALERT_WORDS[kind].most}.` : HELP[kind]}
         value={text}
         onValueChange={setText}
         inputMode="decimal"

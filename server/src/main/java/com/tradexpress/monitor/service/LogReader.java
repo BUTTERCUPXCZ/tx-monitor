@@ -30,7 +30,7 @@ public class LogReader {
     this.clock = clock;
   }
 
-  /** Empty logs and those of OpenTelemetry itself are left out. */
+  /** Empty logs, conversations with AI models and logs of OpenTelemetry itself are left out. */
   public List<LogRow> read(long projectId, ExportLogsServiceRequest request, boolean json) {
     List<LogRow> rows = new ArrayList<>();
     for (var resourceLogs : request.getResourceLogsList()) {
@@ -41,6 +41,9 @@ public class LogReader {
           continue;
         }
         for (LogRecord log : scopeLogs.getLogRecordsList()) {
+          if (isConversation(log)) {
+            continue;
+          }
           LogRow row = row(projectId, log, resource, logger, json);
           if (!row.message().isBlank()) {
             rows.add(row);
@@ -49,6 +52,12 @@ public class LogReader {
       }
     }
     return rows;
+  }
+
+  private static boolean isConversation(LogRecord log) {
+    return ModelCall.isConversation(log.getEventName())
+        || ModelCall.isConversation(
+            OtlpAttributes.strings(log.getAttributesList()).get("event.name"));
   }
 
   private LogRow row(

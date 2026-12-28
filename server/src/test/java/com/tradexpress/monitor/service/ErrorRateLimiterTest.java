@@ -15,7 +15,13 @@ import org.junit.jupiter.api.Test;
 class ErrorRateLimiterTest {
   private static final Instant START = Instant.parse("2026-12-28T06:00:10Z");
   private final MonitorProperties properties =
-      new MonitorProperties(new MonitorProperties.Ingest(100, 5), null, 30, null, List.of());
+      new MonitorProperties(
+          new MonitorProperties.Ingest(100, 5),
+          null,
+          30,
+          java.time.Duration.ofSeconds(60),
+          null,
+          List.of());
 
   @Test
   void acceptsUpToTheLimitThenRefusesPerProject() {

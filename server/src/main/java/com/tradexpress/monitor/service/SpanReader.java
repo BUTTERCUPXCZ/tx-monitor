@@ -80,8 +80,11 @@ public class SpanReader {
       String parentId) {
     Map<String, String> source = OtlpAttributes.strings(span.getAttributesList());
     Map<String, String> attributes = safe.approved(source);
-    SpanKind kind = kind(span, source);
-    String name = safe.name(span.getName(), MAX_NAME);
+    ModelCall call = ModelCall.of(attributes);
+    SpanKind kind = call == null ? kind(span, source) : SpanKind.AI;
+    // The name of a model call is built here, because libraries could put a prompt into it.
+    String name =
+        call == null ? safe.name(span.getName(), MAX_NAME) : call.operation() + " " + call.model();
     int status = status(attributes.get("http.response.status_code"));
     long nanos = Math.max(0, span.getEndTimeUnixNano() - span.getStartTimeUnixNano());
     return new SpanRow(
@@ -92,7 +95,7 @@ public class SpanReader {
         spanId,
         Objects.requireNonNullElse(parentId, ""),
         name,
-        endpoint(kind, name, attributes),
+        call == null ? endpoint(kind, name, attributes) : call.model(),
         TimeUnit.NANOSECONDS.toMicros(nanos),
         span.getStatus().getCode() == Status.StatusCode.STATUS_CODE_ERROR || status >= SERVER_ERROR,
         status,

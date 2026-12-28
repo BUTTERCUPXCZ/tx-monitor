@@ -17,15 +17,18 @@ import { useDarkMode } from '@/hooks/use-dark-mode'
 import { useIsMobile } from '@/hooks/use-is-mobile'
 import { useLive } from '@/hooks/use-live'
 import { useRoute } from '@/hooks/use-route'
+import { DEFAULT_AI } from '@/lib/ai'
 import { DEFAULT_DASHBOARD } from '@/lib/dashboard'
 import { DEFAULT_FILTERS } from '@/lib/issue-query'
 import { DEFAULT_LOG_FILTERS } from '@/lib/log-query'
 import { getConnection } from '@/lib/native'
-import { DEFAULT_PERFORMANCE } from '@/lib/performance'
+import { DEFAULT_PERFORMANCE, type Range } from '@/lib/performance'
 
 /** The graph library is large and only these pages need it. */
+const AiPage = lazy(() => import('@/features/ai/AiPage'))
 const DashboardsPage = lazy(() => import('@/features/dashboards/DashboardsPage'))
 const PerformancePage = lazy(() => import('@/features/performance/PerformancePage'))
+const UptimePage = lazy(() => import('@/features/uptime/UptimePage'))
 
 export default function App() {
   return (
@@ -62,6 +65,8 @@ function Workspace({ live, dark, onToggleTheme }: { live: boolean; dark: boolean
   const [filters, setFilters] = useState(DEFAULT_FILTERS)
   const [performance, setPerformance] = useState(DEFAULT_PERFORMANCE)
   const [dashboard, setDashboard] = useState(DEFAULT_DASHBOARD)
+  const [ai, setAi] = useState(DEFAULT_AI)
+  const [uptimeRange, setUptimeRange] = useState<Range>('DAY')
   const [logFilters, setLogFilters] = useState(DEFAULT_LOG_FILTERS)
 
   return (
@@ -86,16 +91,12 @@ function Workspace({ live, dark, onToggleTheme }: { live: boolean; dark: boolean
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-6 sm:px-6">
           {route.view === 'issues' && <IssuesPage filters={filters} onFiltersChange={setFilters} />}
           {route.view === 'issue' && <IssueDetailPage key={route.id} id={route.id} />}
-          {route.view === 'performance' && (
-            <Suspense fallback={<Loading>Loading the graphs…</Loading>}>
-              <PerformancePage filters={performance} onFiltersChange={setPerformance} />
-            </Suspense>
-          )}
-          {route.view === 'dashboards' && (
-            <Suspense fallback={<Loading>Loading the graphs…</Loading>}>
-              <DashboardsPage choice={dashboard} onChoiceChange={setDashboard} />
-            </Suspense>
-          )}
+          <Suspense fallback={<Loading>Loading the graphs…</Loading>}>
+            {route.view === 'performance' && <PerformancePage filters={performance} onFiltersChange={setPerformance} />}
+            {route.view === 'dashboards' && <DashboardsPage choice={dashboard} onChoiceChange={setDashboard} />}
+            {route.view === 'ai' && <AiPage choice={ai} onChoiceChange={setAi} />}
+            {route.view === 'uptime' && <UptimePage range={uptimeRange} onRangeChange={setUptimeRange} />}
+          </Suspense>
           {route.view === 'alerts' && <AlertsPage />}
           {route.view === 'logs' && <LogsPage filters={logFilters} onFiltersChange={setLogFilters} />}
           {route.view === 'trace' && <TracePage key={route.traceId} traceId={route.traceId} />}

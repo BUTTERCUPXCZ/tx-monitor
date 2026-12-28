@@ -1,3 +1,4 @@
+import { formatCount } from './format'
 import type { TraceStep } from './types'
 
 export interface TimelineRow {
@@ -59,9 +60,15 @@ function ownTime(step: TraceStep, children: TraceStep[]): number {
 export const slowestRow = (rows: TimelineRow[]) =>
   rows.reduce<TimelineRow | undefined>((slowest, row) => (slowest && slowest.ownMs >= row.ownMs ? slowest : row), undefined)
 
+const tokens = (value: string | undefined) => formatCount(Number(value ?? 0))
+
+const tokensText = (attributes: Record<string, string>) =>
+  `${tokens(attributes['gen_ai.usage.input_tokens'])} tokens in, ${tokens(attributes['gen_ai.usage.output_tokens'])} out`
+
 /** What a step is, in plain words. */
 export function describeStep({ kind, attributes, projectName, name, endpoint }: TraceStep): { title: string; text: string } {
   const database = attributes['db.system.name']
+  if (kind === 'AI') return { title: `AI model (${endpoint})`, text: tokensText(attributes) }
   if (kind === 'PAGE') return { title: 'Page load', text: endpoint }
   if (kind === 'SERVER') return { title: projectName, text: endpoint }
   if (database) return { title: `Database (${database})`, text: attributes['db.query.text'] ?? name }

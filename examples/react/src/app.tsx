@@ -36,6 +36,7 @@ export function App() {
       <button onClick={() => void callBackend('http://localhost:8182/duty')}>Fail in FastAPI</button>
       <button onClick={() => void callBackend('http://localhost:8181/slow')}>Slow request to Spring Boot</button>
       <button onClick={() => void callBackend('http://localhost:8182/slow')}>Slow request to FastAPI</button>
+      <button onClick={() => void callBackend('http://localhost:8182/assistant')}>Pretend AI call in FastAPI</button>
       <ErrorBoundary fallback={(retry) => <p>This part is broken. <button onClick={retry}>Try again</button></p>}>
         <BrokenPart />
       </ErrorBoundary>

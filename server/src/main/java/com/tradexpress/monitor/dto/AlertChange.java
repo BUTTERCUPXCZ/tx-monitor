@@ -22,6 +22,7 @@ public record AlertChange(
           case FAILING ->
               "%s fails often: %.0f%% of requests, your limit is %.0f%%"
                   .formatted(rule.projectName(), value, rule.threshold());
+          case DOWN -> "%s is down: %.0f checks in a row failed".formatted(rule.checkName(), value);
         };
     return of(Kind.STARTED, rule, title, at);
   }
@@ -31,6 +32,7 @@ public record AlertChange(
         switch (rule.kind()) {
           case SLOW -> rule.projectName() + " is no longer slow";
           case FAILING -> rule.projectName() + " no longer fails often";
+          case DOWN -> rule.checkName() + " is up again";
         };
     return of(Kind.ENDED, rule, title, at);
   }

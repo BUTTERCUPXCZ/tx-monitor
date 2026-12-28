@@ -2,6 +2,7 @@ import { type IssueFilters, toQuery } from './issue-query'
 import { request } from './native'
 import type { Range } from './performance'
 import type {
+  AiOverview,
   Alert,
   AlertKind,
   AlertRule,
@@ -22,6 +23,8 @@ import type {
   RequestKind,
   RequestSummary,
   Trace,
+  Uptime,
+  UptimeCheck,
 } from './types'
 
 export const EVENTS_PER_LOAD = 50
@@ -59,6 +62,14 @@ export const api = {
   deleteAlertRule: (id: number) => request<null>('DELETE', `/alert-rules/${id}`),
   /** The newest 50. */
   alerts: () => request<Alert[]>('GET', '/alerts'),
+  uptime: (range: Range) => request<Uptime[]>('GET', `/uptime?range=${range}`),
+  createCheck: (projectId: number, name: string, url: string) => request<null>('POST', '/uptime', { projectId, name, url }),
+  updateCheck: ({ id, name, url, active }: Pick<UptimeCheck, 'id' | 'name' | 'url' | 'active'>) =>
+    request<null>('PATCH', `/uptime/${id}`, { name, url, active }),
+  deleteCheck: (id: number) => request<null>('DELETE', `/uptime/${id}`),
+  /** Without a project, all apps count. */
+  ai: (projectId: number | null, range: Range) =>
+    request<AiOverview>('GET', `/ai?range=${range}${projectId === null ? '' : `&projectId=${projectId}`}`),
   filters: () => request<FilterOptions>('GET', '/filters'),
   status: () => request<{ failedEvents: number }>('GET', '/status'),
   projects: () => request<Project[]>('GET', '/projects'),

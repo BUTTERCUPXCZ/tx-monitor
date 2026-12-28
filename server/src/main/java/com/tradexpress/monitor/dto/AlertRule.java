@@ -4,6 +4,7 @@ import com.tradexpress.monitor.model.Platform;
 import java.time.Instant;
 
 /**
+ * @param checkName the uptime check of a DOWN alert, otherwise null
  * @param firingSince null while everything is fine
  */
 public record AlertRule(
@@ -11,6 +12,7 @@ public record AlertRule(
     long projectId,
     String projectName,
     Platform platform,
+    String checkName,
     AlertKind kind,
     double threshold,
     boolean active,

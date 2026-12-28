@@ -1,7 +1,7 @@
 # TX Monitor technical design
 
-Version 3 in progress, 28 December 2026. Built: errors, performance, logs, metrics, dashboards and
-alerts. Not yet: uptime and AI monitoring.
+Version 3 in progress, 28 December 2026. Built: errors, performance, logs, metrics, dashboards,
+alerts, uptime and AI monitoring. Not yet: the final checks.
 
 ## Purpose and scope
 Developers add OpenTelemetry to their apps. TX Monitor keeps the errors, groups repeats into issues
@@ -133,6 +133,27 @@ Fewer than 5 requests never start an alert, and end an open one. A rule has at m
 (unique index), so two workers do not notify twice. Start and end are written to the outbox in the
 same transaction and reach the desktop app the same way as issues. The desktop app always shows them,
 unless notifications are off. While ClickHouse is stopped nothing is checked, and open alerts stay open.
+
+## Uptime
+
+The worker asks each address for an answer every minute (`TX_MONITOR_UPTIME_INTERVAL`), waits at most
+10 seconds, and never reads the content. A status below 400 is up; redirects are not followed. It does
+not use ClickHouse, so it also works while that is stopped. Results are in PostgreSQL for 30 days.
+Due checks are taken with `FOR UPDATE SKIP LOCKED`, so two workers do not check twice, and times missed
+while the computer slept are not made up for.
+
+Every check has its own `DOWN` alert, which starts after 2 failures in a row. The limit can be changed;
+the alert is deleted only with its check.
+
+## AI monitoring
+
+A span with a model name in `gen_ai.request.model` or `gen_ai.response.model` is stored with the kind
+`AI`, and the model as its endpoint. Kept are the model, provider, operation and token counts. Prompts
+and answers are not on the list of approved fields, the span name is built from operation and model,
+and logs with a `gen_ai.` event name are dropped, even when a project saves its logs. An error message
+of an AI library is treated like any other error message: it is masked, but could quote a prompt.
+Agent spans around the calls are not counted. If two libraries both measure the same call, it counts
+twice.
 
 ## Desktop app
 Tauri and React with the TX Navigator theme and components. The access token stays in the system

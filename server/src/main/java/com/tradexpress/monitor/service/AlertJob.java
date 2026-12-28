@@ -45,7 +45,9 @@ public class AlertJob {
   @Scheduled(fixedDelayString = "${tx-monitor.alert-check:30s}")
   public void check() {
     try {
-      alerts.findRules().stream().filter(AlertRule::active).forEach(this::check);
+      alerts.findRules().stream()
+          .filter(rule -> rule.active() && rule.kind() != AlertKind.DOWN)
+          .forEach(this::check);
     } catch (TelemetryException | DataAccessException | TransactionException e) {
       // Without numbers nothing is known, so open alerts stay open.
       log.warn("Alerts were not checked: {}", e.getMessage());
@@ -60,6 +62,7 @@ public class AlertJob {
         switch (rule.kind()) {
           case SLOW -> numbers.slowMs() == null ? 0 : numbers.slowMs();
           case FAILING -> numbers.failed() * 100.0 / Math.max(1, numbers.count());
+          case DOWN -> throw new IllegalArgumentException("Uptime checks have their own job");
         };
     if (numbers.count() >= ENOUGH && value > rule.threshold()) {
       changes.overLimit(rule, value);

@@ -45,6 +45,13 @@ class LogReaderTest {
   }
 
   @Test
+  void leavesOutConversationsWithAiModels() {
+    assertThat(read("shop", log("PLANTED", "event.name", "gen_ai.user.message"))).isEmpty();
+    LogRecord event = log("PLANTED", "a", "b").toBuilder().setEventName("gen_ai.choice").build();
+    assertThat(read("shop", event)).isEmpty();
+  }
+
+  @Test
   void givesTheSameLogTheSameId() {
     LogRow first = read("shop", log("one", "a", "b")).getFirst();
     assertThat(read("shop", log("one", "a", "b")).getFirst().logId()).isEqualTo(first.logId());

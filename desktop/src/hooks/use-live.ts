@@ -6,7 +6,7 @@ import { getConnection } from '@/lib/native'
 /** Many changes in a short time cause one reload. */
 const COLLECT_MS = 300
 
-const SELF_RELOADING = new Set<unknown>(['performance', 'metrics', 'logs'])
+const SELF_RELOADING = new Set<unknown>(['performance', 'metrics', 'logs', 'ai'])
 
 /** Reloads data when issues or alerts change. Returns whether live updates are connected. */
 export function useLive(): boolean {

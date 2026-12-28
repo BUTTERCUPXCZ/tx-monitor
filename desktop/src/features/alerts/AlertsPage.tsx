@@ -19,17 +19,17 @@ export function AlertsPage() {
   const add = <Button iconLeading={Plus} isDisabled={!projects.data?.length} onPress={() => setCreating(true)}>New alert</Button>
   return (
     <>
-      <PageHeader title="Alerts" description="Get a desktop notification when an app is slow or fails often" actions={!!rules.data?.length && add} />
+      <PageHeader title="Alerts" description="Get a desktop notification when an app is slow, fails often or is down" actions={!!rules.data?.length && add} />
       {error && <ErrorNote error={error} onRetry={() => void Promise.all([rules.refetch(), alerts.refetch(), projects.refetch()])} />}
       {rules.isPending && <Loading>Loading alerts…</Loading>}
       {rules.data?.length === 0 && (
         <EmptyNote icon={Bell01} title="No alerts yet" action={add}>
-          Choose an app and a limit. TX Monitor then tells you when the app passes it, and again when it is fine.
+          Choose an app and a limit. TX Monitor then tells you when the app passes it, and again when it is fine. To hear when an app is down, add an uptime check.
         </EmptyNote>
       )}
       {!!rules.data?.length && (
         <>
-          <Card title="What to watch" description="Checked every 30 seconds, over the last 5 minutes. An app needs at least 5 requests in that time.">
+          <Card title="What to watch" description="Slow and failing apps are checked every 30 seconds, over the last 5 minutes and at least 5 requests.">
             <RuleList rules={rules.data} />
           </Card>
           <Card title="What happened" description="The newest 50, kept for 30 days">
