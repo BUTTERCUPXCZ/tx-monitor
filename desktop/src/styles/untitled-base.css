@@ -1,0 +1,24 @@
+/*
+ * The parts of Untitled UI's generated globals.css that its components rely on (Phase 7, T3).
+ * Left out on purpose: the html/body font rule (index.css owns base type), dark mode (out of scope),
+ * `tailwindcss-animate` (tw-animate-css already provides animate-in/out) and the typography plugin.
+ */
+@plugin "tailwindcss-react-aria-components";
+
+@custom-variant label (& [data-label]);
+@custom-variant focus-input-within (&:has(input:focus));
+
+@utility scrollbar-hide {
+  &::-webkit-scrollbar {
+    display: none;
+    -webkit-appearance: none;
+  }
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@utility transition-inherit-all {
+  transition-property: inherit;
+  transition-duration: inherit;
+  transition-timing-function: inherit;
+}

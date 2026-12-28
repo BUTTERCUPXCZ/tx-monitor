@@ -1,0 +1,33 @@
+{
+  "name": "@tx-monitor/react",
+  "version": "0.1.0",
+  "description": "Sends the errors of a React app to TX Monitor.",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "files": ["dist", "README.md"],
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" }
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "typecheck": "tsc",
+    "lint": "oxlint --deny-warnings",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@opentelemetry/api": "1.10.0",
+    "@opentelemetry/browser-instrumentation": "0.15.0",
+    "@opentelemetry/browser-sdk": "0.11.0"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "oxlint": "^1.99.0",
+    "react": "^19.3.1",
+    "typescript": "~7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

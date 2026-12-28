@@ -1,0 +1,109 @@
+/*
+ * Dark theme for the Untitled UI tokens in theme.css. TX LogiNet is light only, so this layer exists
+ * only in TX Navigator (PRODUCT.md asks for both themes). Same roles, same blue; neutral dark greys.
+ * Unlayered, so it wins over the @theme values when <html> has the `dark` class.
+ */
+.dark {
+    color-scheme: dark;
+
+    --color-canvas: #121212;
+    --color-chart-1: #6ba6e4;
+    --color-chart-2: #4fc3a1;
+
+    /* TEXT */
+    --color-text-primary: #f2f2f2;
+    --color-text-secondary: #d6d6d6;
+    --color-text-secondary_hover: #ebebeb;
+    --color-text-tertiary: #adadad;
+    --color-text-tertiary_hover: #d6d6d6;
+    --color-text-quaternary: #999999;
+    --color-text-placeholder: #8f8f8f;
+    --color-text-brand-primary: #e0efff;
+    --color-text-brand-secondary: #9ec8f7;
+    --color-text-brand-secondary_hover: #c5e0fd;
+    --color-text-brand-tertiary: #9ec8f7;
+    --color-text-brand-tertiary_alt: #f2f2f2;
+    --color-text-error-primary: #f9a8a0;
+    --color-text-error-primary_hover: #fcd0cb;
+    --color-text-warning-primary: #f0c05a;
+    --color-text-success-primary: #6fd6b6;
+
+    /* BORDERS */
+    --color-border-primary: #3a3a3a;
+    --color-border-control: #8a8a8a;
+    --color-border-secondary: #2f2f2f;
+    --color-border-secondary_alt: rgb(255 255 255 / 0.12);
+    --color-border-tertiary: #262626;
+    --color-border-error: #f0746a;
+    --color-border-error_subtle: #a3423a;
+    --color-border-brand: #6ba6e4;
+    --color-border-brand_alt: #3d84cb;
+
+    /* ICONS */
+    --color-fg-primary: #ffffff;
+    --color-fg-secondary: #d6d6d6;
+    --color-fg-secondary_hover: #ebebeb;
+    --color-fg-tertiary: #adadad;
+    --color-fg-tertiary_hover: #d6d6d6;
+    --color-fg-quaternary: #8a8a8a;
+    --color-fg-quaternary_hover: #adadad;
+    --color-fg-brand-primary: #6ba6e4;
+    --color-fg-brand-secondary: #6ba6e4;
+    --color-fg-brand-secondary_hover: #9ec8f7;
+    --color-fg-error-primary: #f0746a;
+    --color-fg-warning-primary: #e0a93a;
+    --color-fg-success-primary: #4fc3a1;
+
+    /* SURFACES */
+    --color-bg-primary: #1b1b1b;
+    --color-bg-primary_alt: #232323;
+    --color-bg-primary_hover: #262626;
+    --color-bg-primary-solid: #333333;
+    --color-bg-secondary: #232323;
+    --color-bg-secondary_alt: #1b1b1b;
+    --color-bg-secondary_hover: #2c2c2c;
+    --color-bg-secondary-solid: #5c5c5c;
+    --color-bg-tertiary: #2c2c2c;
+    --color-bg-quaternary: #3a3a3a;
+    --color-bg-overlay: #000000;
+    --color-bg-brand-primary: #14283d;
+    --color-bg-brand-primary_alt: #14283d;
+    --color-bg-brand-secondary: #193451;
+    --color-bg-brand-solid: #1f6fb8;
+    --color-bg-brand-solid_hover: #2a7cc8;
+    --color-bg-error-primary: #3a1a17;
+    --color-bg-warning-primary: #35270d;
+    --color-bg-success-primary: #11302a;
+
+    --color-featured-icon-light-fg-brand: #9ec8f7;
+    --color-featured-icon-light-fg-gray: #adadad;
+    --color-focus-ring: #6ba6e4;
+    --color-tooltip-supporting-text: #c2c2c2;
+
+    /* BADGES: the scale runs the other way round */
+    --color-utility-neutral-50: #262626;
+    --color-utility-neutral-200: #404040;
+    --color-utility-neutral-500: #999999;
+    --color-utility-neutral-700: #d6d6d6;
+    --color-utility-brand-50: #14283d;
+    --color-utility-brand-200: #25496d;
+    --color-utility-brand-500: #6ba6e4;
+    --color-utility-brand-700: #b3d5fa;
+    --color-utility-blue-50: #14283d;
+    --color-utility-red-50: #3a1a17;
+    --color-utility-red-200: #6b2d27;
+    --color-utility-red-500: #f0746a;
+    --color-utility-red-700: #fbbdb7;
+    --color-utility-yellow-50: #35270d;
+    --color-utility-yellow-200: #5f4715;
+    --color-utility-yellow-500: #e0a93a;
+    --color-utility-yellow-700: #f5d387;
+    --color-utility-green-50: #11302a;
+    --color-utility-green-200: #1f5447;
+    --color-utility-green-500: #4fc3a1;
+    --color-utility-green-700: #9be5cd;
+    --color-utility-sky-50: #10303d;
+    --color-utility-sky-200: #1f5266;
+    --color-utility-sky-500: #57bfe0;
+    --color-utility-sky-700: #a9e0f3;
+}

@@ -1,0 +1,21 @@
+export type Route =
+  | { view: 'issues' }
+  | { view: 'issue'; id: number }
+  | { view: 'projects'; id?: number }
+  | { view: 'settings' }
+
+/** Reads an address such as `#/issues/12`. Unknown addresses show the issue list. */
+export function parseRoute(hash: string): Route {
+  const [view, id] = hash.replace(/^#\/?/, '').split('/')
+  const number = id && /^\d{1,15}$/.test(id) ? Number(id) : undefined
+  if (view === 'issues' && number !== undefined) return { view: 'issue', id: number }
+  if (view === 'projects') return { view: 'projects', id: number }
+  if (view === 'settings') return { view: 'settings' }
+  return { view: 'issues' }
+}
+
+export function toHash(route: Route): string {
+  if (route.view === 'issue') return `#/issues/${route.id}`
+  if (route.view === 'projects' && route.id !== undefined) return `#/projects/${route.id}`
+  return `#/${route.view}`
+}

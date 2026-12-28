@@ -1,0 +1,102 @@
+name: tx-monitor
+
+x-server: &server
+  image: tx-monitor-server:dev
+  restart: unless-stopped
+  mem_limit: 512m
+  depends_on:
+    postgres: { condition: service_healthy }
+    kafka: { condition: service_healthy }
+
+x-server-env: &server-env
+  SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/txmonitor
+  SPRING_DATASOURCE_USERNAME: txmonitor
+  SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?run scripts/setup-dev.sh first}
+  SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+  LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+  JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=60
+
+services:
+  postgres:
+    image: postgres:18.7-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: txmonitor
+      POSTGRES_USER: txmonitor
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run scripts/setup-dev.sh first}
+    ports: ["127.0.0.1:5433:5432"]
+    volumes: ["postgres-data:/var/lib/postgresql"]
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "txmonitor", "-d", "txmonitor"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  kafka:
+    image: apache/kafka:4.4.0
+    restart: unless-stopped
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENERS: INTERNAL://:9092,CONTROLLER://:9093,HOST://:9094
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,HOST://localhost:9094
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT,HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx512m
+    ports: ["127.0.0.1:9094:9094"]
+    volumes: ["kafka-data:/var/lib/kafka/data"]
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 10s
+      start_interval: 2s
+
+  api:
+    <<: *server
+    build: ./server
+    environment:
+      <<: *server-env
+      SPRING_PROFILES_ACTIVE: api
+      TX_MONITOR_ACCESS_TOKEN: ${TXM_ACCESS_TOKEN:?run scripts/setup-dev.sh first}
+      TX_MONITOR_BOOTSTRAP_0_NAME: Sample React
+      TX_MONITOR_BOOTSTRAP_0_PLATFORM: REACT
+      TX_MONITOR_BOOTSTRAP_0_KEY: ${TXM_KEY_REACT:?run scripts/setup-dev.sh first}
+      TX_MONITOR_BOOTSTRAP_1_NAME: Sample Spring Boot
+      TX_MONITOR_BOOTSTRAP_1_PLATFORM: SPRING_BOOT
+      TX_MONITOR_BOOTSTRAP_1_KEY: ${TXM_KEY_SPRING:?run scripts/setup-dev.sh first}
+      TX_MONITOR_BOOTSTRAP_2_NAME: Sample FastAPI
+      TX_MONITOR_BOOTSTRAP_2_PLATFORM: FASTAPI
+      TX_MONITOR_BOOTSTRAP_2_KEY: ${TXM_KEY_FASTAPI:?run scripts/setup-dev.sh first}
+    ports: ["127.0.0.1:8090:8090"]
+    healthcheck: &health
+      # The Java image has no curl, so bash opens the connection itself.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/8090 && printf 'GET /health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '200' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+      start_interval: 2s
+
+  worker:
+    <<: *server
+    # Uses the image that the api service builds. Two builds of one image at once can fail.
+    pull_policy: never
+    environment:
+      <<: *server-env
+      SPRING_PROFILES_ACTIVE: worker
+    healthcheck: *health
+
+volumes:
+  postgres-data:
+  kafka-data:

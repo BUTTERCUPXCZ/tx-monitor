@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+source ../../.env
+export OTEL_SERVICE_NAME=sample-spring-boot
+export OTEL_RESOURCE_ATTRIBUTES=deployment.environment.name=local,service.version=0.1.0
+export OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:8090
+export OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
+export OTEL_EXPORTER_OTLP_HEADERS="x-tx-monitor-key=$TXM_KEY_SPRING"
+export OTEL_METRICS_EXPORTER=none
+export OTEL_TRACES_SAMPLER=parentbased_always_on
+exec ./gradlew bootRun

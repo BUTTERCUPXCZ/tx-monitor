@@ -1,0 +1,16 @@
+.env
+node_modules/
+dist/
+build/
+.gradle/
+.venv/
+__pycache__/
+*.jar
+!**/gradle/wrapper/gradle-wrapper.jar
+*.log
+.idea/
+.vscode/
+
+# Tauri
+target/
+desktop/src-tauri/gen/

@@ -1,0 +1,81 @@
+@import "tailwindcss";
+/* Untitled UI, the same foundation as TX LogiNet. */
+@import "./styles/theme.css";
+@import "./styles/untitled-base.css";
+@import "./styles/dark.css";
+@import "tw-animate-css";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/plus-jakarta-sans";
+@import "@fontsource-variable/geist-mono";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  /* Plus Jakarta Sans for headings, Inter for everything else, Geist Mono for codes: as TX LogiNet. */
+  --font-sans: var(--font-body);
+  --font-heading: var(--font-display);
+  /* Round corners everywhere (user's request, 2026-12-24): buttons, fields and badges are pills, menu items
+     and tiles 16px, cards 20px, dialogs and the message box 28px. Softer than TX LogiNet's 8/12/16. */
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.25rem;
+  --radius-2xl: 1.75rem;
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@layer base {
+  * {
+    @apply border-secondary;
+  }
+  html {
+    @apply font-sans;
+    accent-color: var(--color-bg-brand-solid);
+    scrollbar-color: var(--color-border-control) transparent;
+    scrollbar-width: thin;
+  }
+  body {
+    @apply bg-canvas text-md text-primary antialiased;
+    caret-color: var(--color-fg-brand-primary);
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-heading font-semibold;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--color-fg-brand-primary) 22%, transparent);
+  }
+}
+
+/* Focus appears at once, ahead of any transition utility. */
+:focus-visible {
+  transition-duration: 0s;
+}
+
+/* Windows high contrast drops box-shadow focus rings: draw a system-colour outline instead (WCAG 2.4.7). */
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 2px solid Highlight !important;
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
