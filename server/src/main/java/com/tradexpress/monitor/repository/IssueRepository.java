@@ -39,7 +39,8 @@ public class IssueRepository {
       RETURNING new.id AS issue_id,
         CASE WHEN old.id IS NULL THEN 'CREATED'
              WHEN old.status <> new.status THEN 'REOPENED'
-             ELSE 'UPDATED' END AS kind
+             ELSE 'UPDATED' END AS kind,
+        new.event_count
       """;
 
   private static final String FROM = " FROM issues i JOIN projects p ON p.id = i.project_id ";
@@ -55,7 +56,7 @@ public class IssueRepository {
     this.jdbc = jdbc;
   }
 
-  public record Recorded(long issueId, IssueChange.Kind kind) {}
+  public record Recorded(long issueId, IssueChange.Kind kind, long eventCount) {}
 
   /** Adds one event to its issue and says what that changed. */
   public Recorded record(ErrorMessage error, Grouping grouping) {
@@ -71,6 +72,13 @@ public class IssueRepository {
         .param("receivedAt", Timestamp.from(error.receivedAt()))
         .query(Recorded.class)
         .single();
+  }
+
+  public List<Long> findWithMoreEventsThan(int count) {
+    return jdbc.sql("SELECT id FROM issues WHERE event_count > ?")
+        .param(count)
+        .query(Long.class)
+        .list();
   }
 
   public Optional<IssueView> findById(long id) {

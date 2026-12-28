@@ -59,6 +59,7 @@ class ClickHouseTest {
                 new MonitorProperties.Ingest(1, 1),
                 new MonitorProperties.Telemetry(url, "user", "", 7, 1, 1, 30, 1),
                 30,
+                500,
                 Duration.ofMinutes(1),
                 null,
                 List.of()),

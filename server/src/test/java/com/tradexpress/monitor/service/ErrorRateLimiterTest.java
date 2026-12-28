@@ -19,6 +19,7 @@ class ErrorRateLimiterTest {
           new MonitorProperties.Ingest(100, 5),
           null,
           30,
+          500,
           java.time.Duration.ofSeconds(60),
           null,
           List.of());

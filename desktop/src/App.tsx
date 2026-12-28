@@ -14,6 +14,7 @@ import { IssuesPage } from '@/features/issues/IssuesPage'
 import { LogsPage } from '@/features/logs/LogsPage'
 import { ProjectsPage } from '@/features/projects/ProjectsPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
+import { StoragePage } from '@/features/storage/StoragePage'
 import { TracePage } from '@/features/traces/TracePage'
 import { TracesPage } from '@/features/traces/TracesPage'
 import { useDarkMode } from '@/hooks/use-dark-mode'
@@ -118,6 +119,7 @@ function Workspace({ live, dark, onToggleTheme }: { live: boolean; dark: boolean
             {route.view === 'traces' && <TracesPage filters={traceFilters} onFiltersChange={setTraceFilters} />}
             {route.view === 'trace' && <TracePage key={route.traceId} traceId={route.traceId} />}
             {route.view === 'projects' && <ProjectsPage selectedId={route.id} />}
+            {route.view === 'storage' && <StoragePage />}
             {route.view === 'settings' && <SettingsPage />}
           </PageGuard>
         </div>

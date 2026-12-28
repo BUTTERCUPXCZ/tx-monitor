@@ -1,5 +1,6 @@
 package com.tradexpress.monitor.service;
 
+import com.tradexpress.monitor.config.MonitorProperties;
 import com.tradexpress.monitor.dto.ErrorMessage;
 import com.tradexpress.monitor.model.Project;
 import com.tradexpress.monitor.repository.EventRepository;
@@ -16,12 +17,16 @@ import tools.jackson.databind.json.JsonMapper;
 @Service
 @Profile("worker")
 public class EventService {
+  /** Usually one event is too many. More are left from a higher limit. */
+  private static final int CLEANUP_BATCH = 100;
+
   private final EventRepository events;
   private final IssueRepository issues;
   private final ProjectRepository projects;
   private final GroupingService grouping;
   private final IssueChanges changes;
   private final JsonMapper json;
+  private final int eventsPerIssue;
 
   public EventService(
       EventRepository events,
@@ -29,13 +34,15 @@ public class EventService {
       ProjectRepository projects,
       GroupingService grouping,
       IssueChanges changes,
-      JsonMapper json) {
+      JsonMapper json,
+      MonitorProperties properties) {
     this.events = events;
     this.issues = issues;
     this.projects = projects;
     this.grouping = grouping;
     this.changes = changes;
     this.json = json;
+    this.eventsPerIssue = properties.eventsPerIssue();
   }
 
   @Transactional
@@ -59,6 +66,9 @@ public class EventService {
   private void addToIssue(long eventId, ErrorMessage error, Project project) {
     var recorded = issues.record(error, grouping.group(error, project.getAppPackages()));
     events.attach(eventId, recorded.issueId());
+    if (recorded.eventCount() > eventsPerIssue) {
+      events.deleteBeyondNewest(recorded.issueId(), eventsPerIssue, CLEANUP_BATCH);
+    }
     changes.add(recorded.kind(), recorded.issueId());
   }
 }

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Activity, AlertTriangle, BarChartSquare02, Bell01, Dataflow03, File06, Folder, LayoutLeft, LineChartUp01, Moon01, Settings01, Stars01, Sun, XClose } from '@untitledui/icons'
+import { Activity, AlertTriangle, BarChartSquare02, Bell01, Dataflow03, File06, Folder, HardDrive, LayoutLeft, LineChartUp01, Moon01, Settings01, Stars01, Sun, XClose } from '@untitledui/icons'
 import type { ReactNode } from 'react'
 import { NavButton } from '@/components/application/app-navigation/nav-button'
 import { Dialog, Modal, ModalOverlay } from '@/components/application/modals/modal'
@@ -69,6 +69,7 @@ const GROUPS: { name: string; pages: { name: string; icon: typeof Folder; route:
     name: 'Set up',
     pages: [
       { name: 'Projects', icon: Folder, route: { view: 'projects' } },
+      { name: 'Storage', icon: HardDrive, route: { view: 'storage' } },
       { name: 'Settings', icon: Settings01, route: { view: 'settings' } },
     ],
   },

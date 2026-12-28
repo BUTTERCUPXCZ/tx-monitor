@@ -49,7 +49,7 @@ export function IssueDetailPage({ id }: { id: number }) {
       />
       {setStatus.error && <ErrorNote error={setStatus.error} />}
       <Facts issue={data} />
-      <EventsSection issueId={id} />
+      <EventsSection issueId={id} total={data.eventCount} />
     </>
   )
 }

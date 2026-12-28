@@ -22,6 +22,9 @@ spring:
     consumer:
       group-id: tx-monitor-worker
       auto-offset-reset: earliest
+      # After a crash each of the up to 4 readers gets its last batch again. All of it must still be among the
+      # newest 500 copies of an issue (events-per-issue), or errors would be counted twice.
+      max-poll-records: 100
       properties:
         # After a crash, Kafka gives the work to the restarted program this soon. The default is 45 s.
         session.timeout.ms: 15000

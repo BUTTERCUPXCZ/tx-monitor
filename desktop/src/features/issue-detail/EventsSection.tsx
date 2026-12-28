@@ -17,7 +17,7 @@ import { StackTrace } from './StackTrace'
 import { StepsBefore } from './StepsBefore'
 
 /** One error of the issue in detail, next to the list of all its errors. */
-export function EventsSection({ issueId }: { issueId: number }) {
+export function EventsSection({ issueId, total }: { issueId: number; total: number }) {
   const [chosenId, setChosenId] = useState<number | null>(null)
   const events = useInfiniteQuery({
     queryKey: ['events', issueId],
@@ -31,7 +31,7 @@ export function EventsSection({ issueId }: { issueId: number }) {
   const all = events.data.pages.flat()
   const shownId = chosenId ?? all[0]?.id
   if (shownId === undefined) {
-    return <p className="text-md text-tertiary">The details were deleted after 30 days. Only the count is kept.</p>
+    return <p className="text-md text-tertiary">The details of these errors were old and were deleted. Only the count is kept.</p>
   }
   return (
     <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_18rem]">
@@ -47,6 +47,7 @@ export function EventsSection({ issueId }: { issueId: number }) {
             <Button color="secondary" className="w-full" isLoading={events.isFetchingNextPage} onPress={() => void events.fetchNextPage()}>Load more</Button>
           </div>
         )}
+        {!events.hasNextPage && all.length < total && <p className="px-5 pb-4 text-sm text-tertiary">Older ones are counted, but their details are no longer saved.</p>}
       </Card>
     </div>
   )

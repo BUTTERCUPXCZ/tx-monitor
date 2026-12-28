@@ -139,6 +139,21 @@ public class EventRepository {
         .list();
   }
 
+  /** Keeps the newest events of an issue. Deletes at most one batch of the others, oldest first. */
+  public int deleteBeyondNewest(long issueId, int kept, int batch) {
+    return jdbc.sql(
+            """
+            DELETE FROM events WHERE id IN
+              (SELECT id FROM events WHERE issue_id = :issueId AND id <=
+                (SELECT id FROM events WHERE issue_id = :issueId ORDER BY id DESC OFFSET :kept LIMIT 1)
+               ORDER BY id LIMIT :batch)
+            """)
+        .param("issueId", issueId)
+        .param("kept", kept)
+        .param("batch", batch)
+        .update();
+  }
+
   public int deleteReceivedBefore(Instant limit, int batch) {
     return jdbc.sql(
             """

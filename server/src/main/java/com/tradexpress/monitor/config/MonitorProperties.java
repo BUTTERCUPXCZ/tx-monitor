@@ -16,6 +16,8 @@ import org.springframework.validation.annotation.Validated;
 /**
  * Settings under {@code tx-monitor}.
  *
+ * @param eventsPerIssue how many copies of one error are kept; older ones are only counted. After a
+ *     crash Kafka can deliver up to 400 errors again, and only a saved one is not counted twice
  * @param uptimeInterval the time between two checks of one address
  * @param accessToken creates the admin account and resets a forgotten password; stored as a hash
  * @param bootstrap projects created at API startup when they do not exist yet
@@ -26,6 +28,7 @@ public record MonitorProperties(
     @NotNull @Valid Ingest ingest,
     @NotNull @Valid Telemetry telemetry,
     @Positive @DefaultValue("30") int retentionDays,
+    @Positive @DefaultValue("500") int eventsPerIssue,
     @NotNull @DefaultValue("60s") Duration uptimeInterval,
     @Pattern(regexp = "txt_[0-9a-f]{64}") String accessToken,
     @DefaultValue List<@Valid BootstrapProject> bootstrap) {

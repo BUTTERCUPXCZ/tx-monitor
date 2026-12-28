@@ -10,6 +10,7 @@ export type Route =
   | { view: 'traces' }
   | { view: 'trace'; traceId: string }
   | { view: 'projects'; id?: number }
+  | { view: 'storage' }
   | { view: 'settings' }
 
 /** Reads an address such as `#/issues/12`. Unknown addresses show the issue list. */
@@ -26,6 +27,7 @@ export function parseRoute(hash: string): Route {
   if (view === 'traces' && id && /^[0-9a-f]{32}$/.test(id)) return { view: 'trace', traceId: id }
   if (view === 'traces') return { view: 'traces' }
   if (view === 'projects') return { view: 'projects', id: number }
+  if (view === 'storage') return { view: 'storage' }
   if (view === 'settings') return { view: 'settings' }
   return { view: 'issues' }
 }

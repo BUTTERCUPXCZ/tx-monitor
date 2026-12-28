@@ -100,12 +100,14 @@ reset the password.
 | `GET /ai?range=&projectId=` | Calls, tokens, times and failures of AI models; without `projectId` for all apps |
 | `GET /alerts` | The newest 50 times that a limit was passed |
 | `GET /filters`, `GET /status` | Filter values; number of messages that could not be saved |
+| `GET /storage` | The size of each kind of data and each app, and the free space on the disk |
 | `GET /stream` | Live updates (Server-Sent Events) |
 | `PATCH /projects/{id}` with `"storeLogs":true` | Save the logs of this project |
 | `GET/POST /projects`, `PATCH/DELETE /projects/{id}` | Projects; `arrivals` says when each kind of data last arrived. Deleting one **also deletes its issues, errors, alerts and measurements** |
 | `POST /projects/{id}/keys`, `PATCH /keys/{id}` | Add a key; turn a key on or off |
 
-Errors are deleted after 30 days (`TX_MONITOR_RETENTION_DAYS`). Issues and their counts stay.
+Errors are deleted after 30 days (`TX_MONITOR_RETENTION_DAYS`), and only the newest 500 copies of each error are kept
+(`TX_MONITOR_EVENTS_PER_ISSUE`). Issues and their counts stay. **Storage** in the desktop app shows what takes the space.
 Performance data and logs are deleted after 7 days, metrics, uptime results and past alerts after 30 days. One project saves at most 2,000,000 steps
 (`TX_MONITOR_TELEMETRY_SPANS_PER_DAY`), 1,000,000 logs (`TX_MONITOR_TELEMETRY_LOGS_PER_DAY`) and
 3,000,000 measurements (`TX_MONITOR_TELEMETRY_METRICS_PER_DAY`) a day; the rest of that day is dropped, errors never are.

@@ -63,6 +63,15 @@ two decimals. A smaller bare number such as 8528.52 stays, because tariff codes 
 `sign_ins`, managed by Flyway. Events
 are deleted after 30 days; issues and their counts stay.
 
+Of each issue only the newest 500 events are kept (`TX_MONITOR_EVENTS_PER_ISSUE`), because one broken loop could
+otherwise save gigabytes a day. The worker deletes the oldest one in the transaction that saves a new one, while
+the issue is locked, so the limit also holds with several workers. `event_count` still counts all. An issue is no
+longer found by an environment or release that only its deleted events had. The saved row also keeps a message that Kafka delivers
+twice from counting twice: a limit below 400 can count some errors again after a crash.
+
+`GET /storage` measures PostgreSQL, ClickHouse and Kafka. The size of one app is its share of the rows, so it
+is an estimate. PostgreSQL reuses freed space for new rows, but rarely gives it back to the disk.
+
 ## Grouping and issues
 The first matching rule makes the fingerprint: custom fingerprint; error type and the app's own stack
 frames without line numbers; type and masked message; message. States are open, resolved and ignored.

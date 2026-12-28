@@ -3,6 +3,7 @@ import type { AppPerformance } from './app-list'
 import { type IssueFilters, toQuery } from './issue-query'
 import { request } from './native'
 import type { Range } from './performance'
+import type { Storage } from './storage'
 import type {
   AiOverview,
   Alert,
@@ -80,6 +81,7 @@ export const api = {
     request<AiOverview>('GET', `/ai?range=${range}${projectId === null ? '' : `&projectId=${projectId}`}`),
   filters: () => request<FilterOptions>('GET', '/filters'),
   status: () => request<{ failedEvents: number }>('GET', '/status'),
+  storage: () => request<Storage>('GET', '/storage'),
   projects: () => request<Project[]>('GET', '/projects'),
   createProject: (name: string, platform: Platform) => request<Project>('POST', '/projects', { name, platform }),
   updateProject: ({ id, name, appPackages, storeLogs }: Omit<Project, 'platform' | 'keys'>) =>
