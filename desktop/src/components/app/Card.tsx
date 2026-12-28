@@ -12,7 +12,7 @@ interface CardProps {
 export function Card({ title, description, actions, className, children }: CardProps) {
   const id = useId()
   return (
-    <section aria-labelledby={id} className={cx('min-w-0 rounded-xl bg-primary shadow-xs ring-1 ring-secondary', className)}>
+    <section aria-labelledby={id} className={cx('min-w-0 rounded-xl bg-primary', className)}>
       <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-4 pb-3">
         <div className="min-w-0">
           <h2 id={id} className="text-md text-primary">{title}</h2>

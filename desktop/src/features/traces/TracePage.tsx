@@ -85,7 +85,7 @@ function TraceContent({ traceId, trace }: { traceId: string; trace: Trace }) {
   )
 }
 
-const PANEL = 'min-w-0 rounded-xl bg-primary shadow-xs ring-1 ring-secondary'
+const PANEL = 'min-w-0 rounded-xl bg-primary'
 
 const Nothing = ({ children }: { children: string }) => <p className={cx(PANEL, 'px-5 py-10 text-center text-sm text-tertiary')}>{children}</p>
 

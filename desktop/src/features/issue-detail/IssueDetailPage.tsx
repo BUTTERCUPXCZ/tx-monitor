@@ -56,7 +56,7 @@ export function IssueDetailPage({ id }: { id: number }) {
 
 function Facts({ issue }: { issue: Issue }) {
   return (
-    <dl className="flex flex-wrap items-start gap-x-10 gap-y-4 rounded-xl bg-primary px-5 py-4 text-sm shadow-xs ring-1 ring-secondary">
+    <dl className="flex flex-wrap items-start gap-x-10 gap-y-4 rounded-xl bg-primary px-5 py-4 text-sm">
       <Fact name="Status"><StatusBadge status={issue.status} /></Fact>
       {issue.level !== 'ERROR' && <Fact name="How serious"><LevelBadge level={issue.level} /></Fact>}
       <Fact name="App">{issue.projectName} ({sideOf(issue.platform)})</Fact>

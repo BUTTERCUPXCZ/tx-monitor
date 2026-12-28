@@ -29,11 +29,11 @@
     --color-text-success-primary: #6fd6b6;
 
     /* BORDERS */
-    --color-border-primary: #3a3a3a;
+    --color-border-primary: #454545;
     --color-border-control: #8a8a8a;
-    --color-border-secondary: #2f2f2f;
+    --color-border-secondary: #363636;
     --color-border-secondary_alt: rgb(255 255 255 / 0.12);
-    --color-border-tertiary: #262626;
+    --color-border-tertiary: #2c2c2c;
     --color-border-error: #f0746a;
     --color-border-error_subtle: #a3423a;
     --color-border-brand: #6ba6e4;
@@ -55,16 +55,16 @@
     --color-fg-success-primary: #4fc3a1;
 
     /* SURFACES */
-    --color-bg-primary: #1b1b1b;
-    --color-bg-primary_alt: #232323;
-    --color-bg-primary_hover: #262626;
-    --color-bg-primary-solid: #333333;
-    --color-bg-secondary: #232323;
+    --color-bg-primary: #232323;
+    --color-bg-primary_alt: #2c2c2c;
+    --color-bg-primary_hover: #2b2b2b;
+    --color-bg-primary-solid: #3d3d3d;
+    --color-bg-secondary: #2b2b2b;
     --color-bg-secondary_alt: #1b1b1b;
-    --color-bg-secondary_hover: #2c2c2c;
+    --color-bg-secondary_hover: #353535;
     --color-bg-secondary-solid: #5c5c5c;
-    --color-bg-tertiary: #2c2c2c;
-    --color-bg-quaternary: #3a3a3a;
+    --color-bg-tertiary: #353535;
+    --color-bg-quaternary: #424242;
     --color-bg-overlay: #000000;
     --color-bg-brand-primary: #14283d;
     --color-bg-brand-primary_alt: #14283d;
@@ -81,7 +81,7 @@
     --color-tooltip-supporting-text: #c2c2c2;
 
     /* BADGES: the scale runs the other way round */
-    --color-utility-neutral-50: #262626;
+    --color-utility-neutral-50: #303030;
     --color-utility-neutral-200: #404040;
     --color-utility-neutral-500: #999999;
     --color-utility-neutral-700: #d6d6d6;

@@ -130,6 +130,16 @@ are in PostgreSQL and can mix graphs of several apps.
 and on the page of one app. A level is held for up to 14 seconds until its next measurement; a longer
 silence stays a gap. Requests are counted per step, because a rate over 2 seconds would mislead.
 
+The bell in the title bar counts and lists what needs a person now, on every page. The desktop app works it out
+from answers that the API already gives (`desktop/src/lib/attention.ts`):
+
+- alerts that are active now, and uptime checks that are down;
+- apps where at least 5% of 20 or more requests failed in the last hour, unless an alert says so already;
+- apps that measure themselves but sent nothing for 3 minutes;
+- open issues, the newest ten with their cause.
+
+If one of these answers is missing, the list says that it could not check everything, never that all is well.
+
 ## Alerts
 
 Rules are in PostgreSQL. Every 30 seconds the telemetry worker compares the last 5 minutes of each
@@ -145,7 +155,7 @@ unless notifications are off. While ClickHouse is stopped nothing is checked, an
 
 ## Performance and trace screens
 
-The layout follows SigNoz with the TX Navigator colours and nearly square corners. Database calls are
+The layout follows SigNoz with the TX Navigator colours. Database calls are
 `CLIENT` spans with a `db.system.name`; every other `CLIENT` span is a call to another service.
 
 The performance page starts with a list of all apps, like the services page of SigNoz: one row per

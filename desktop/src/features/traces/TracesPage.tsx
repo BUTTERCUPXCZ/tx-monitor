@@ -43,7 +43,7 @@ export function TracesPage({ filters, onFiltersChange }: Props) {
         </EmptyNote>
       )}
       {found.length > 0 && (
-        <div className={cx('rounded-xl bg-primary shadow-xs ring-1 ring-secondary', traces.isPlaceholderData && 'opacity-60')}>
+        <div className={cx('overflow-hidden rounded-xl bg-primary', traces.isPlaceholderData && 'opacity-60')}>
           <TraceTable traces={found} />
           {traces.hasNextPage && (
             <div className="flex justify-center border-t border-secondary p-3">

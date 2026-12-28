@@ -34,7 +34,8 @@ const getTabStyles = ({ isFocusVisible, isSelected, isHovered }: AriaTabRenderPr
     "button-minimal": cx(
         "rounded-lg outline-focus-ring *:data-icon:text-fg-quaternary",
         isFocusVisible && "outline-2 -outline-offset-2",
-        (isSelected || isHovered) && "bg-primary_alt text-secondary shadow-xs ring-1 ring-primary ring-inset *:data-icon:text-fg-secondary_hover",
+        isHovered && "text-secondary",
+        isSelected && "bg-secondary_hover text-primary *:data-icon:text-fg-secondary_hover",
     ),
     underline: cx(
         "rounded-none border-b-2 border-transparent outline-focus-ring *:data-icon:text-fg-quaternary",
@@ -74,7 +75,7 @@ const getHorizontalStyles = ({ size, fullWidth }: { size?: "sm" | "md"; fullWidt
     "button-brand": "gap-1",
     "button-gray": "gap-1",
     "button-border": cx("gap-1 rounded-md bg-secondary_alt p-1 ring-1 ring-secondary ring-inset", size === "md" && "rounded-xl p-1.5"),
-    "button-minimal": "gap-0.5 rounded-lg bg-secondary_alt ring-1 ring-inset ring-secondary",
+    "button-minimal": "gap-0.5",
     underline: cx("gap-3", fullWidth && "w-full gap-4"),
     line: "gap-2",
 });

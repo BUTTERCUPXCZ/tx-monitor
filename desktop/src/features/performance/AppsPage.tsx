@@ -47,7 +47,7 @@ export default function AppsPage({ range, onRangeChange }: Props) {
       )}
       {!!apps.data?.length && found.length === 0 && <EmptyNote icon={SearchLg} title="No apps found">Try another name.</EmptyNote>}
       {found.length > 0 && (
-        <div className={cx('rounded-xl bg-primary shadow-xs ring-1 ring-secondary', apps.isPlaceholderData && 'opacity-60')}>
+        <div className={cx('overflow-hidden rounded-xl bg-primary', apps.isPlaceholderData && 'opacity-60')}>
           <AppsTable apps={found} />
         </div>
       )}

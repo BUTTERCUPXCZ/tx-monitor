@@ -30,6 +30,7 @@ import { getConnection } from '@/lib/native'
 import { DEFAULT_PERFORMANCE, filtersFor, type Range } from '@/lib/performance'
 import { toHash } from '@/lib/route'
 import { DEFAULT_TRACE_FILTERS } from '@/lib/trace-query'
+import { cx } from '@/utils/cx'
 
 /** The graph library is large and only these pages need it. */
 const AiPage = lazy(() => import('@/features/ai/AiPage'))
@@ -94,15 +95,14 @@ function Workspace({ live, dark, onToggleTheme }: { live: boolean; dark: boolean
         collapsed={collapsed}
         onCollapse={() => setCollapsed(true)}
       />
-      <main className="min-w-0 flex-1 overflow-y-auto">
+      <main className={cx('min-w-0 flex-1 overflow-y-auto bg-page', !narrow && !collapsed && 'rounded-tl-[20px]')}>
         {(narrow || collapsed) && (
-          <div className="flex items-center gap-2 border-b border-secondary bg-primary px-3 py-2">
+          <div className="flex items-center px-3 pt-3">
             <IconButton icon={LayoutLeft} label="Open sidebar" onPress={() => (narrow ? setDrawerOpen(true) : setCollapsed(false))} />
-            <span className="font-heading text-md font-semibold text-brand-primary">TX Monitor</span>
           </div>
         )}
         {/* Pages fill the window. Their columns follow this width, which also changes with the sidebar. */}
-        <div className="@container flex w-full flex-col gap-4 px-4 py-5 sm:px-6">
+        <div className="@container flex w-full flex-col gap-5 px-4 py-6 sm:px-10 sm:py-9">
           <PageGuard key={toHash(route)}>
             {route.view === 'issues' && <IssuesPage filters={filters} onFiltersChange={setFilters} />}
             {route.view === 'issue' && <IssueDetailPage key={route.id} id={route.id} />}

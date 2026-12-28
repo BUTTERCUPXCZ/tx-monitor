@@ -66,7 +66,7 @@ export function IssueFilterBar({ filters, onChange }: Props) {
         )}
       </div>
       {open && (
-        <div className="grid grid-cols-2 gap-3 rounded-xl bg-primary p-4 ring-1 ring-secondary lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-3 rounded-xl bg-primary p-4 lg:grid-cols-5">
           <ChoiceSelect showLabel label="Where" value={filters.side} onChange={set('side')} choices={SIDES} />
           <ChoiceSelect showLabel label="How serious" value={filters.level} onChange={set('level')} choices={LEVELS} />
           <ChoiceSelect showLabel label="Environment" value={filters.environment} onChange={set('environment')} choices={withAny(options.data?.environments)} />

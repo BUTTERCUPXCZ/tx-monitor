@@ -31,13 +31,13 @@ export function ProjectsPage({ selectedId }: { selectedId?: number }) {
       {projects.isPending && <Loading>Loading projects…</Loading>}
       {projects.isError && <ErrorNote error={projects.error} onRetry={() => void projects.refetch()} />}
       {projects.isSuccess && !selected && (
-        <div className="rounded-xl bg-primary shadow-xs ring-1 ring-secondary">
+        <div className="rounded-xl bg-primary">
           <EmptyNote icon={Folder} title="No projects yet">Create one for each frontend or backend app you want to watch.</EmptyNote>
         </div>
       )}
       {selected && (
         <div className="grid items-start gap-4 lg:grid-cols-[15rem_minmax(0,1fr)]">
-          <nav aria-label="Projects" className="rounded-xl bg-primary p-2 shadow-xs ring-1 ring-secondary">
+          <nav aria-label="Projects" className="rounded-xl bg-primary p-2">
             {projects.data?.map((project) => (
               <NavButton key={project.id} current={project.id === selected.id} detail={`${PLATFORM_NAMES[project.platform]} · ${STATE_WORDS[connectionOf(project, now).state]}`} onPress={() => navigate({ view: 'projects', id: project.id })}>
                 {project.name}

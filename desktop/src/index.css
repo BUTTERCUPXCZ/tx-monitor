@@ -14,18 +14,20 @@
   /* Plus Jakarta Sans for headings, Inter for everything else, Geist Mono for codes: as TX LogiNet. */
   --font-sans: var(--font-body);
   --font-heading: var(--font-display);
-  /* Nearly square corners, as in SigNoz (user's request, 2026-12-28). Only avatars, dots and radio
-     buttons are round. */
-  --radius-sm: 0.125rem;
-  --radius-md: 0.25rem;
-  --radius-lg: 0.25rem;
-  --radius-xl: 0.25rem;
-  --radius-2xl: 0.375rem;
+  /* Soft corners of the calm look (user's choice, 2026-12-28): larger surfaces are rounder. */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.625rem;
+  --radius-xl: 0.875rem;
+  --radius-2xl: 1.25rem;
+  /* The page lies on the canvas, and cards (bg-primary) lie on the page. */
+  --color-page: var(--page);
   --ease-out: cubic-bezier(0.2, 0, 0, 1);
 }
 
 /* Graph colours, checked for colour blindness against the card colour of each theme. */
 :root {
+  --page: #ffffff;
   --chart-main: #257de0;
   --chart-second: #f47230;
   --chart-third: #7a29a3;
@@ -33,6 +35,7 @@
   --chart-failed: #dc3c3d;
 }
 .dark {
+  --page: #1b1b1b;
   --chart-main: #338ced;
   --chart-second: #e76624;
   --chart-third: #dca3d2;

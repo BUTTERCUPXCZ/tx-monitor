@@ -39,12 +39,12 @@ export function LogsPage({ filters, onFiltersChange }: Props) {
       {logs.isError && <ErrorNote error={logs.error} onRetry={() => void logs.refetch()} />}
       {logs.isPending && <Loading>Loading logs…</Loading>}
       {logs.isSuccess && found.length === 0 && (
-        <div className="rounded-xl bg-primary shadow-xs ring-1 ring-secondary">
+        <div className="rounded-xl bg-primary">
           <NoLogs filters={filters} projects={projects.data ?? []} />
         </div>
       )}
       {found.length > 0 && (
-        <div className={cx('rounded-xl bg-primary pt-2 shadow-xs ring-1 ring-secondary', logs.isPlaceholderData && 'opacity-60')}>
+        <div className={cx('rounded-xl bg-primary pt-2', logs.isPlaceholderData && 'opacity-60')}>
           <LogList logs={found} />
           {logs.hasNextPage && (
             <div className="flex justify-center px-4 pb-4">

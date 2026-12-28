@@ -20,7 +20,7 @@ export function TraceHeader({ traceId, rows, colors, totalMs }: Props) {
   const steps = rows.map(({ step }) => step)
   const failed = steps.filter((step) => step.failed).length
   return (
-    <section aria-label="Overview" className="rounded-xl bg-primary shadow-xs ring-1 ring-secondary">
+    <section aria-label="Overview" className="rounded-xl bg-primary">
       <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4 px-5 py-4">
         <div className="flex min-w-0 flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2 text-sm">

@@ -9,6 +9,7 @@ import { api } from '@/lib/api'
 import type { Range } from '@/lib/performance'
 import type { Dashboard, Project } from '@/lib/types'
 import { AddChartDialog } from './AddChartDialog'
+import { CHART_GRID } from './AppRow'
 import { ChartCard } from './ChartCard'
 import { NameDialog } from './NameDialog'
 
@@ -48,7 +49,7 @@ export function OwnDashboard({ dashboard, projects, range, asTable }: Props) {
           Add the graphs you look at most, from any of your apps.
         </EmptyNote>
       )}
-      <div className="grid gap-4 grid-cols-[repeat(auto-fill,minmax(min(100%,28rem),1fr))]">
+      <div className={CHART_GRID}>
         {charts.map(({ chart, project }, index) => (
           <ChartCard
             key={`${project.id} ${chart.type} ${chart.metric}`}

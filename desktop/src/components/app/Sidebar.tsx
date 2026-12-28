@@ -7,6 +7,7 @@ import { IconButton } from '@/components/base/buttons/icon-button'
 import { navigate } from '@/hooks/use-route'
 import { useIsMobile } from '@/hooks/use-is-mobile'
 import { api } from '@/lib/api'
+import { DEFAULT_FILTERS } from '@/lib/issue-query'
 import type { Route } from '@/lib/route'
 import { cx } from '@/utils/cx'
 
@@ -23,13 +24,13 @@ interface SidebarProps {
   onCollapse: () => void
 }
 
-/** TX Navigator's sidebar with TX Monitor's menu: a column in wide windows, a drawer in narrow ones. */
+/** The menu in three groups: a column in wide windows, a drawer in narrow ones. */
 export function Sidebar(props: SidebarProps) {
   const narrow = useIsMobile()
   if (!narrow) {
     if (props.collapsed) return null
     return (
-      <aside aria-label="Sidebar" className="w-64 shrink-0 border-r border-secondary">
+      <aside aria-label="Sidebar" className="w-64 shrink-0">
         <SidebarContent {...props} close={<IconButton icon={LayoutLeft} label="Hide sidebar" onPress={props.onCollapse} />} />
       </aside>
     )
@@ -45,42 +46,68 @@ export function Sidebar(props: SidebarProps) {
   )
 }
 
+const GROUPS: { name: string; pages: { name: string; icon: typeof Folder; route: Route; also?: Route['view'] }[] }[] = [
+  {
+    name: 'Watch',
+    pages: [
+      { name: 'Dashboards', icon: BarChartSquare02, route: { view: 'dashboards' } },
+      { name: 'Issues', icon: AlertTriangle, route: { view: 'issues' }, also: 'issue' },
+      { name: 'Performance', icon: LineChartUp01, route: { view: 'performance' } },
+      { name: 'Uptime', icon: Activity, route: { view: 'uptime' } },
+      { name: 'Alerts', icon: Bell01, route: { view: 'alerts' } },
+    ],
+  },
+  {
+    name: 'Look deeper',
+    pages: [
+      { name: 'Traces', icon: Dataflow03, route: { view: 'traces' }, also: 'trace' },
+      { name: 'Logs', icon: File06, route: { view: 'logs' } },
+      { name: 'AI', icon: Stars01, route: { view: 'ai' } },
+    ],
+  },
+  {
+    name: 'Set up',
+    pages: [
+      { name: 'Projects', icon: Folder, route: { view: 'projects' } },
+      { name: 'Settings', icon: Settings01, route: { view: 'settings' } },
+    ],
+  },
+]
+
 function SidebarContent({ route, live, dark, onToggleTheme, onClose, close }: SidebarProps & { close: ReactNode }) {
   const rules = useQuery({ queryKey: ['alert-rules'], queryFn: api.alertRules })
-  const firing = rules.data?.filter((rule) => rule.firingSince !== null).length ?? 0
+  const issues = useQuery({ queryKey: ['issues', DEFAULT_FILTERS], queryFn: () => api.issues(DEFAULT_FILTERS) })
+  const counts: Partial<Record<Route['view'], number>> = {
+    issues: issues.data?.total,
+    alerts: rules.data?.filter((rule) => rule.active && rule.firingSince !== null).length,
+  }
   const go = (target: Route) => () => {
     navigate(target)
     onClose()
   }
   return (
-    <div className="flex h-full flex-col bg-primary">
-      <div className="flex items-center gap-3 px-4 pt-5 pb-3">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-brand-950 text-xs font-semibold text-white ring-1 ring-secondary_alt ring-inset" aria-hidden>
-          TX
-        </span>
-        <p className="min-w-0 flex-1 truncate font-heading text-md font-semibold text-brand-primary">TX Monitor</p>
-        {close}
-      </div>
-      <nav aria-label="Main menu" className="min-h-0 flex-1 overflow-y-auto px-3 pt-2 pb-4">
-        <ul className="flex flex-col">
-          <li className="py-px"><NavButton icon={BarChartSquare02} current={route.view === 'dashboards'} onPress={go({ view: 'dashboards' })}>Dashboards</NavButton></li>
-          <li className="py-px"><NavButton icon={AlertTriangle} current={route.view === 'issues' || route.view === 'issue'} onPress={go({ view: 'issues' })}>Issues</NavButton></li>
-          <li className="py-px"><NavButton icon={LineChartUp01} current={route.view === 'performance'} onPress={go({ view: 'performance' })}>Performance</NavButton></li>
-          <li className="py-px"><NavButton icon={Dataflow03} current={route.view === 'traces' || route.view === 'trace'} onPress={go({ view: 'traces' })}>Traces</NavButton></li>
-          <li className="py-px"><NavButton icon={Activity} current={route.view === 'uptime'} onPress={go({ view: 'uptime' })}>Uptime</NavButton></li>
-          <li className="py-px"><NavButton icon={Stars01} current={route.view === 'ai'} onPress={go({ view: 'ai' })}>AI</NavButton></li>
-          <li className="py-px"><NavButton icon={Bell01} detail={firing > 0 && `${firing} active now`} current={route.view === 'alerts'} onPress={go({ view: 'alerts' })}>Alerts</NavButton></li>
-          <li className="py-px"><NavButton icon={File06} current={route.view === 'logs'} onPress={go({ view: 'logs' })}>Logs</NavButton></li>
-          <li className="py-px"><NavButton icon={Folder} current={route.view === 'projects'} onPress={go({ view: 'projects' })}>Projects</NavButton></li>
-          <li className="py-px"><NavButton icon={Settings01} current={route.view === 'settings'} onPress={go({ view: 'settings' })}>Settings</NavButton></li>
-        </ul>
+    <div className="flex h-full flex-col bg-canvas">
+      <nav aria-label="Main menu" className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 pt-4 pb-4">
+        {GROUPS.map(({ name, pages }) => (
+          <div key={name}>
+            <p id={`menu-${name}`} className="px-3 pb-1.5 text-xs text-quaternary">{name}</p>
+            <ul aria-labelledby={`menu-${name}`}>
+              {pages.map((page) => (
+                <li key={page.name} className="py-px">
+                  <NavButton icon={page.icon} current={route.view === page.route.view || route.view === page.also} count={counts[page.route.view]} onPress={go(page.route)}>{page.name}</NavButton>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
       </nav>
-      <div className="flex items-center gap-2 px-5 pt-2 pb-4">
-        <p role="status" className="flex min-w-0 flex-1 items-center gap-2 text-sm text-tertiary">
+      <div className="flex items-center gap-1 pt-2 pr-3 pb-4 pl-7">
+        <p role="status" className="flex min-w-0 flex-1 items-center gap-2 text-sm whitespace-nowrap text-tertiary">
           <span aria-hidden className={cx('size-2 shrink-0 rounded-full', live ? 'bg-fg-success-primary' : 'bg-fg-warning-primary')} />
           {live ? 'Live updates on' : 'Connecting…'}
         </p>
         <IconButton icon={dark ? Sun : Moon01} label={dark ? 'Use light theme' : 'Use dark theme'} onPress={onToggleTheme} />
+        {close}
       </div>
     </div>
   )
