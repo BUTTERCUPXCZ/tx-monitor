@@ -57,7 +57,7 @@ export default function AiPage({ choice, onChoiceChange }: Props) {
         </EmptyNote>
       )}
       {ai.data && total && total.count > 0 && (
-        <div className={cx('flex flex-col gap-5', ai.isPlaceholderData && 'opacity-60')}>
+        <div className={cx('flex flex-col gap-4', ai.isPlaceholderData && 'opacity-60')}>
           <Totals>
             <Total name="Calls">{formatCount(total.count)}</Total>
             <Total name="Tokens">{formatCount(total.inputTokens + total.outputTokens)}</Total>

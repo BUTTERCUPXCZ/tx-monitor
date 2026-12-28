@@ -75,7 +75,7 @@ export default function DashboardsPage({ choice, onChoiceChange }: Props) {
       {own ? (
         <OwnDashboard key={own.id} dashboard={own} {...view} />
       ) : (
-        <div className="grid items-start gap-5 lg:grid-cols-2">
+        <div className="grid gap-4 grid-cols-[repeat(auto-fill,minmax(min(100%,28rem),1fr))]">
           {readyMadeCharts(app).map((chart) => (
             <ChartCard key={`${app.id} ${chart.type} ${chart.metric}`} chart={chart} project={app} range={choice.range} asTable={asTable} showApp={false} />
           ))}

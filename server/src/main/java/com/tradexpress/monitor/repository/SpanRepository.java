@@ -2,6 +2,7 @@ package com.tradexpress.monitor.repository;
 
 import com.tradexpress.monitor.dto.SpanKind;
 import com.tradexpress.monitor.dto.SpanRow;
+import com.tradexpress.monitor.dto.TrafficKind;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
@@ -19,16 +20,25 @@ public class SpanRepository {
   private static final String SELECTED =
       """
        FROM spans FINAL
-      WHERE project_id = {project:UInt64} AND kind = {kind:String}
+      WHERE %s AND project_id = {project:UInt64} AND kind = {kind:String}
         AND started_at >= {from:DateTime64(6, 'UTC')} AND started_at < {to:DateTime64(6, 'UTC')}
       """;
 
   private static final String NUMBERS =
       """
        count() AS count, countIf(failed) AS failed,
-       quantileTDigest(0.5)(duration_us) / 1000 AS typical_ms,
-       quantileTDigest(0.95)(duration_us) / 1000 AS slow_ms
+       quantilesTDigest(0.5, 0.95, 0.99)(duration_us) AS times,
+       times[1] / 1000 AS typical_ms, times[2] / 1000 AS slow_ms, times[3] / 1000 AS slowest_ms,
+       (countIf(NOT spans.failed AND duration_us <= {goal:UInt64} * 1000)
+         + countIf(NOT spans.failed AND duration_us <= {goal:UInt64} * 4000)) / 2 / count() AS apdex
       """;
+
+  private static final long GOAL_MS = 500;
+
+  /** A page loads many files, so it may take longer than one request. */
+  private static final long PAGE_GOAL_MS = 2_000;
+
+  private static final String IS_DATABASE = "attributes['db.system.name'] != ''";
 
   private final ClickHouse clickHouse;
 
@@ -37,20 +47,59 @@ public class SpanRepository {
   }
 
   /** Which spans to calculate with. The end is not included. */
-  public record Selection(long projectId, SpanKind kind, Instant from, Instant to) {
+  public record Selection(long projectId, TrafficKind kind, Instant from, Instant to) {
+    public long goalMs() {
+      return kind == TrafficKind.PAGE ? PAGE_GOAL_MS : GOAL_MS;
+    }
+
     private Map<String, Object> parameters() {
       Map<String, Object> parameters = new HashMap<>();
       parameters.put("project", projectId);
-      parameters.put("kind", kind);
+      parameters.put("kind", stored());
       parameters.put("from", ClickHouse.epoch(from));
       parameters.put("to", ClickHouse.epoch(to));
+      parameters.put("goal", goalMs());
       return parameters;
+    }
+
+    private SpanKind stored() {
+      return switch (kind) {
+        case PAGE -> SpanKind.PAGE;
+        case SERVER -> SpanKind.SERVER;
+        case CLIENT, DATABASE, EXTERNAL -> SpanKind.CLIENT;
+      };
+    }
+
+    private String selected() {
+      return SELECTED.formatted(
+          switch (kind) {
+            case PAGE, SERVER, CLIENT -> "true";
+            case DATABASE -> IS_DATABASE;
+            case EXTERNAL -> "NOT (" + IS_DATABASE + ")";
+          });
+    }
+
+    /** What the table has one row for: an address, a query, or another service. */
+    private String group() {
+      return switch (kind) {
+        case PAGE, SERVER, CLIENT -> "endpoint";
+        case DATABASE -> "name";
+        case EXTERNAL ->
+            "if(attributes['server.address'] = '', name, attributes['server.address'])";
+      };
     }
   }
 
   /** Numbers of one group. The key is empty for the total. */
   @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
-  public record Numbers(String key, long count, long failed, Double typicalMs, Double slowMs) {}
+  public record Numbers(
+      String key,
+      long count,
+      long failed,
+      Double typicalMs,
+      Double slowMs,
+      Double slowestMs,
+      Double apdex) {}
 
   @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
   public record Request(
@@ -68,7 +117,10 @@ public class SpanRepository {
 
   public Numbers total(Selection selection) {
     return clickHouse
-        .query("SELECT '' AS key," + NUMBERS + SELECTED, selection.parameters(), Numbers.class)
+        .query(
+            "SELECT '' AS key," + NUMBERS + selection.selected(),
+            selection.parameters(),
+            Numbers.class)
         .getFirst();
   }
 
@@ -79,7 +131,7 @@ public class SpanRepository {
     return clickHouse.query(
         "SELECT toString(intDiv(toUnixTimestamp(started_at), {step:UInt32}) * {step:UInt32}) AS key,"
             + NUMBERS
-            + SELECTED
+            + selection.selected()
             + " GROUP BY key",
         parameters,
         Numbers.class);
@@ -89,9 +141,11 @@ public class SpanRepository {
     Map<String, Object> parameters = selection.parameters();
     parameters.put("limit", limit);
     return clickHouse.query(
-        "SELECT endpoint AS key,"
+        "SELECT "
+            + selection.group()
+            + " AS key,"
             + NUMBERS
-            + SELECTED
+            + selection.selected()
             + " GROUP BY key ORDER BY slow_ms DESC, key LIMIT {limit:UInt32}",
         parameters,
         Numbers.class);
@@ -108,12 +162,13 @@ public class SpanRepository {
         SELECT trace_id, endpoint, started_at, duration_us / 1000 AS duration_ms, failed, status,
                environment
         """
-            + SELECTED
+            + selection.selected()
             + """
-               AND ({endpoint:String} = '' OR endpoint = {endpoint:String})
+               AND ({endpoint:String} = '' OR %s = {endpoint:String})
                AND ({failedOnly:UInt8} = 0 OR failed)
              ORDER BY duration_us DESC, started_at LIMIT {limit:UInt32}
-            """,
+            """
+                .formatted(selection.group()),
         parameters,
         Request.class);
   }

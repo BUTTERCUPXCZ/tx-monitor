@@ -3,19 +3,20 @@ import { Folder, LineChartUp01 } from '@untitledui/icons'
 import { Choice } from '@/components/app/Choice'
 import { ChoiceSelect } from '@/components/app/ChoiceSelect'
 import { EmptyNote, ErrorNote, Loading } from '@/components/app/Notice'
+import { PageTabs } from '@/components/app/PageTabs'
 import { PageHeader } from '@/components/app/PageHeader'
 import { Total, Totals } from '@/components/app/Totals'
 import { Button } from '@/components/base/buttons/button'
 import { navigate } from '@/hooks/use-route'
 import { api } from '@/lib/api'
 import { formatCount } from '@/lib/format'
-import { duration, percent, type PerformanceFilters, type Range, RANGE_WORDS, share } from '@/lib/performance'
-import type { Performance, Project, RequestKind } from '@/lib/types'
+import { duration, kindFor, percent, type PerformanceFilters, type Range, RANGE_WORDS, score, share, tabsOf } from '@/lib/performance'
+import type { Performance, Project, TrafficKind } from '@/lib/types'
 import { cx } from '@/utils/cx'
 import { Graphs } from './Graphs'
+import { KeyOperations } from './KeyOperations'
 import { RELOAD_MS } from '@/lib/reload'
 import { RequestList } from './RequestList'
-import { SlowestEndpoints } from './SlowestEndpoints'
 
 interface Props {
   filters: PerformanceFilters
@@ -36,7 +37,7 @@ export default function PerformancePage({ filters, onFiltersChange }: Props) {
       </EmptyNote>
     )
   }
-  const kind = project.platform !== 'REACT' ? 'SERVER' : filters.kind
+  const kind = kindFor(project.platform, filters.kind)
   return (
     <>
       <PageHeader title="Performance" description="How fast your apps are, how busy they are, and how often they fail" />
@@ -54,30 +55,34 @@ export default function PerformancePage({ filters, onFiltersChange }: Props) {
           choices={{ HOUR: '1 hour', DAY: '24 hours', WEEK: '7 days' }}
           onChange={(range) => change({ range, moment: null })}
         />
-        {project.platform === 'REACT' && (
-          <Choice<RequestKind>
-            label="What to show"
-            value={filters.kind}
-            choices={{ PAGE: 'Page loads', CLIENT: 'Requests it sends' }}
-            onChange={(next) => change({ kind: next, endpoint: null })}
-          />
-        )}
       </div>
+      <PageTabs label="What to show" value={kind} choices={tabsOf(project.platform)} onChange={(next) => change({ kind: next, endpoint: null })} />
       <Overview project={project} kind={kind} filters={filters} onChange={change} />
     </>
   )
 }
 
+const WAIT = 'Use the app and wait a few seconds. The graphs appear by themselves.'
+const OLD_REACT = 'Open or use the app and wait a few seconds. An app that was connected before needs the newest @tx-monitor/react package.'
+
+const WORDS: Record<TrafficKind, { things: string; table: string; empty: string }> = {
+  PAGE: { things: 'Page loads', table: 'Pages', empty: OLD_REACT },
+  CLIENT: { things: 'Requests', table: 'Key operations', empty: OLD_REACT },
+  SERVER: { things: 'Requests', table: 'Key operations', empty: WAIT },
+  DATABASE: { things: 'Database calls', table: 'Queries', empty: 'The app sent no queries, or its database library is not measured by OpenTelemetry.' },
+  EXTERNAL: { things: 'Calls', table: 'Services it calls', empty: 'The app called no other service, or its HTTP library is not measured by OpenTelemetry.' },
+}
+
 interface OverviewProps {
   project: Project
-  kind: RequestKind
+  kind: TrafficKind
   filters: PerformanceFilters
   onChange: (change: Partial<PerformanceFilters>) => void
 }
 
 function Overview({ project, kind, filters, onChange }: OverviewProps) {
   const { range } = filters
-  const things = kind === 'PAGE' ? 'Page loads' : 'Requests'
+  const { things, table, empty } = WORDS[kind]
   const overview = useQuery({
     queryKey: ['performance', project.id, kind, range],
     queryFn: () => api.performance(project.id, kind, range),
@@ -92,25 +97,18 @@ function Overview({ project, kind, filters, onChange }: OverviewProps) {
       <>
         {problem}
         <EmptyNote icon={LineChartUp01} title={`No ${things.toLowerCase()} in the ${RANGE_WORDS[range]}`}>
-          {project.platform === 'REACT'
-            ? 'Open or use the app and wait a few seconds. An app that was connected before needs the newest @tx-monitor/react package.'
-            : 'Use the app and wait a few seconds. The graphs appear by themselves.'}
+          {empty}
         </EmptyNote>
       </>
     )
   }
   return (
-    <div className={cx('flex flex-col gap-5', overview.isPlaceholderData && 'opacity-60')}>
+    <div className={cx('flex flex-col gap-4', overview.isPlaceholderData && 'opacity-60')}>
       {problem}
       <Overall total={overview.data.total} things={things} canFail={kind !== 'PAGE'} />
       <Graphs data={overview.data} range={range} things={things} canFail={kind !== 'PAGE'} moment={filters.moment} onSelect={(moment) => onChange({ moment })} />
-      <div className="grid items-start gap-5 xl:grid-cols-2">
-        <SlowestEndpoints
-          title={kind === 'PAGE' ? 'Slowest pages' : 'Slowest endpoints'}
-          endpoints={overview.data.endpoints}
-          selected={filters.endpoint}
-          onSelect={(endpoint) => onChange({ endpoint })}
-        />
+      <div className="grid items-start gap-4 @min-[90rem]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <KeyOperations title={table} canFail={kind !== 'PAGE'} endpoints={overview.data.endpoints} selected={filters.endpoint} onSelect={(endpoint) => onChange({ endpoint })} />
         <RequestList projectId={project.id} kind={kind} things={things} filters={filters} onChange={onChange} />
       </div>
     </div>
@@ -121,6 +119,8 @@ const Overall = ({ total, things, canFail }: { total: Performance['total']; thin
   <Totals>
     <Total name="Typical time">{duration(total.typicalMs)}</Total>
     <Total name="Slow time">{duration(total.slowMs)}</Total>
+    <Total name="Slowest time">{duration(total.slowestMs)}</Total>
+    <Total name="Apdex">{score(total.apdex)}</Total>
     <Total name={things}>{formatCount(total.count)}</Total>
     {canFail && <Total name="Failed">{percent(share(total.failed, total.count))}</Total>}
   </Totals>

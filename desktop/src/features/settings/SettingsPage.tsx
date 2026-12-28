@@ -32,33 +32,35 @@ function SettingsForm({ settings }: { settings: Settings }) {
     save.mutate({ ...settings, server })
   }
   return (
-    <div className="flex max-w-3xl flex-col gap-5">
+    <>
       {save.error && <ErrorNote error={save.error} />}
-      <Card title="Window and notifications">
-        <div className="flex flex-col gap-4 px-5 pb-5">
-          <Checkbox
-            isSelected={settings.notifications}
-            onChange={(notifications) => save.mutate({ ...settings, notifications })}
-            label="Notify me about alerts, new issues and issues that come back"
-            hint="Issues only while TX Monitor is not the active window. Alerts always."
-          />
-          <Checkbox
-            isSelected={settings.closeToTray}
-            onChange={(closeToTray) => save.mutate({ ...settings, closeToTray })}
-            label="Keep running in the tray when I close the window"
-            hint="Quit from the tray icon's menu."
-          />
-        </div>
-      </Card>
-      <Card title="Server">
-        <form onSubmit={submit} className="flex flex-col gap-4 px-5 pb-5">
-          <TextField label="Address" hint="Only addresses on this computer work for now." value={server} onValueChange={setServer} spellCheck={false} />
-          <Button type="submit" className="self-start" isDisabled={server.trim() === settings.server} isLoading={save.isPending}>Save address</Button>
-        </form>
-      </Card>
-      <ServerHealth />
-      <SignOut />
-    </div>
+      <div className="grid gap-4 @4xl:grid-cols-2">
+        <Card title="Window and notifications">
+          <div className="flex flex-col gap-4 px-5 pb-5">
+            <Checkbox
+              isSelected={settings.notifications}
+              onChange={(notifications) => save.mutate({ ...settings, notifications })}
+              label="Notify me about alerts, new issues and issues that come back"
+              hint="Issues only while TX Monitor is not the active window. Alerts always."
+            />
+            <Checkbox
+              isSelected={settings.closeToTray}
+              onChange={(closeToTray) => save.mutate({ ...settings, closeToTray })}
+              label="Keep running in the tray when I close the window"
+              hint="Quit from the tray icon's menu."
+            />
+          </div>
+        </Card>
+        <Card title="Server">
+          <form onSubmit={submit} className="flex flex-col gap-4 px-5 pb-5">
+            <TextField label="Address" hint="Only addresses on this computer work for now." value={server} onValueChange={setServer} spellCheck={false} />
+            <Button type="submit" className="self-start" isDisabled={server.trim() === settings.server} isLoading={save.isPending}>Save address</Button>
+          </form>
+        </Card>
+        <ServerHealth />
+        <SignOut />
+      </div>
+    </>
   )
 }
 

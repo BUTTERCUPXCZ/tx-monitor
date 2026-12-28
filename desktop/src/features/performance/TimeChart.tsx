@@ -42,7 +42,7 @@ export function TimeChart<T extends { time: string }>(props: Props<T>) {
     <div role="group" aria-label={label} className={cx('h-56 px-3 pb-3 [&_.recharts-surface]:outline-none', onSelect && '[&_.recharts-surface]:cursor-pointer')}>
       <ResponsiveContainer>
         <ComposedChart data={data} syncId="time" syncMethod="value" margin={{ top: 8, right: 16, bottom: 0, left: 0 }} onClick={(state) => select(state.activeLabel)}>
-          <CartesianGrid vertical={false} stroke="var(--color-border-secondary)" />
+          <CartesianGrid stroke="var(--color-border-secondary)" />
           <XAxis {...AXIS} dataKey="time" tickFormatter={(time: number) => axisTime(time, range)} minTickGap={48} />
           <YAxis {...AXIS} width={64} tickFormatter={format} ticks={ticks} domain={[0, ticks.at(-1) ?? atLeast]} />
           <Tooltip

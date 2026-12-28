@@ -40,7 +40,9 @@ export default function UptimePage({ range, onRangeChange }: Props) {
             choices={{ HOUR: '1 hour', DAY: '24 hours', WEEK: '7 days', MONTH: '30 days' }}
             onChange={onRangeChange}
           />
-          {uptime.data.map((item) => <CheckCard key={item.check.id} uptime={item} range={range} />)}
+          <div className="grid items-start gap-4 @7xl:grid-cols-2">
+            {uptime.data.map((item) => <CheckCard key={item.check.id} uptime={item} range={range} />)}
+          </div>
         </>
       )}
       {creating && projects.data && <CheckDialog projects={projects.data} onClose={() => setCreating(false)} />}

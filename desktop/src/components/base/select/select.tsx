@@ -28,7 +28,7 @@ export const Select = ({ value, onValueChange, options, placeholder = "Select…
         <AriaButton
             className={(state) =>
                 cx(
-                    "flex w-full items-center gap-2 rounded-full bg-primary px-4 py-2 text-left text-md shadow-xs ring-1 ring-primary outline-hidden transition duration-100 ease-linear ring-inset",
+                    "flex w-full items-center gap-2 rounded-md bg-primary px-4 py-2 text-left text-md shadow-xs ring-1 ring-primary outline-hidden transition duration-100 ease-linear ring-inset",
                     className,
                     isInvalid && "ring-error_subtle",
                     (state.isFocusVisible || state.isPressed) && "ring-2 ring-brand",

@@ -94,6 +94,9 @@ export interface Connection {
 /** What the graphs can show: page loads, requests an app answers, or requests it sends. */
 export type RequestKind = 'PAGE' | 'SERVER' | 'CLIENT'
 
+/** What the performance page measures: also the queries and requests that an app sends. */
+export type TrafficKind = RequestKind | 'DATABASE' | 'EXTERNAL'
+
 export interface PerformancePoint {
   time: string
   count: number
@@ -101,6 +104,9 @@ export interface PerformancePoint {
   perMinute: number
   typicalMs: number | null
   slowMs: number | null
+  slowestMs: number | null
+  /** From 0 to 1: how many answers came in good time. */
+  apdex: number | null
 }
 
 export interface EndpointNumbers {
@@ -109,11 +115,13 @@ export interface EndpointNumbers {
   failed: number
   typicalMs: number
   slowMs: number
+  slowestMs: number
 }
 
 export interface Performance {
-  total: Omit<EndpointNumbers, 'endpoint'>
+  total: Omit<EndpointNumbers, 'endpoint'> & { apdex: number }
   stepSeconds: number
+  goalMs: number
   points: PerformancePoint[]
   endpoints: EndpointNumbers[]
 }
@@ -269,4 +277,18 @@ export interface AiOverview {
   stepSeconds: number
   points: { time: string; numbers: AiNumbers }[]
   models: AiModel[]
+}
+
+/** One request in the search, described by its first step. */
+export interface TraceSummary {
+  traceId: string
+  endpoint: string
+  kind: TraceStep['kind']
+  startedAt: string
+  durationMs: number
+  failed: boolean
+  status: number
+  apps: string[]
+  steps: number
+  failedSteps: number
 }

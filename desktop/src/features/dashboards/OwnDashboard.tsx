@@ -48,7 +48,7 @@ export function OwnDashboard({ dashboard, projects, range, asTable }: Props) {
           Add the graphs you look at most, from any of your apps.
         </EmptyNote>
       )}
-      <div className="grid items-start gap-5 lg:grid-cols-2">
+      <div className="grid gap-4 grid-cols-[repeat(auto-fill,minmax(min(100%,28rem),1fr))]">
         {charts.map(({ chart, project }, index) => (
           <ChartCard
             key={`${project.id} ${chart.type} ${chart.metric}`}

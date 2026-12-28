@@ -30,7 +30,7 @@ export function ProjectsPage({ selectedId }: { selectedId?: number }) {
         </div>
       )}
       {selected && (
-        <div className="grid items-start gap-5 lg:grid-cols-[15rem_minmax(0,1fr)]">
+        <div className="grid items-start gap-4 lg:grid-cols-[15rem_minmax(0,1fr)]">
           <nav aria-label="Projects" className="rounded-xl bg-primary p-2 shadow-xs ring-1 ring-secondary">
             {projects.data?.map((project) => (
               <NavButton key={project.id} current={project.id === selected.id} detail={PLATFORM_NAMES[project.platform]} onPress={() => navigate({ view: 'projects', id: project.id })}>

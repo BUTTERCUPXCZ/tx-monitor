@@ -9,7 +9,7 @@ import { navigate } from '@/hooks/use-route'
 import { api } from '@/lib/api'
 import { fullTime } from '@/lib/format'
 import { duration, momentText, type PerformanceFilters, RANGE_WORDS, requestQuery } from '@/lib/performance'
-import type { RequestKind, RequestSummary } from '@/lib/types'
+import type { TrafficKind, RequestSummary } from '@/lib/types'
 import { cx } from '@/utils/cx'
 import { RELOAD_MS } from '@/lib/reload'
 
@@ -17,7 +17,7 @@ const MOST = 50
 
 interface Props {
   projectId: number
-  kind: RequestKind
+  kind: TrafficKind
   things: string
   filters: PerformanceFilters
   onChange: (change: Partial<PerformanceFilters>) => void
@@ -48,7 +48,7 @@ export function RequestList({ projectId, kind, things, filters, onChange }: Prop
       {list.isPending && <Loading>Loading requests…</Loading>}
       {list.isError && <div className="px-5 pb-5"><ErrorNote error={list.error} onRetry={() => void list.refetch()} /></div>}
       {list.data?.length === 0 && <p className="px-5 pb-6 text-sm text-tertiary">Nothing matches this selection.</p>}
-      <ul className={cx('px-2 pb-2', list.isPlaceholderData && 'opacity-60')}>
+      <ul className={cx('max-h-120 overflow-y-auto px-2 pb-2 @min-[90rem]:max-h-56', list.isPlaceholderData && 'opacity-60')}>
         {list.data?.map((request) => <li key={`${request.traceId}${request.startedAt}`}><RequestRow request={request} /></li>)}
       </ul>
       {list.data?.length === MOST && <p className="px-5 pb-4 text-sm text-tertiary">Only the {MOST} slowest are shown.</p>}

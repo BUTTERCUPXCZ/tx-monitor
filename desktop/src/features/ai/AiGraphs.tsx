@@ -41,7 +41,7 @@ export function AiGraphs({ data, range }: { data: AiOverview; range: Range }) {
   return (
     <>
       <Button color="link-gray" className="self-start" onPress={() => setAsTable(!asTable)}>{asTable ? 'Show as graphs' : 'Show graphs as tables'}</Button>
-      <div className="grid items-start gap-5 lg:grid-cols-2">
+      <div className="grid gap-4 @4xl:grid-cols-2 @6xl:grid-cols-3">
         {GRAPHS.map(({ title, help, ...graph }) => (
           <Card key={title} title={title} description={help} actions={<ChartLegend items={graph.series} />}>
             {asTable ? <SeriesTable {...shared} {...graph} /> : <TimeChart {...shared} {...graph} label={title} />}

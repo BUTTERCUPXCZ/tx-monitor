@@ -6,6 +6,7 @@ import static org.awaitility.Awaitility.await;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
@@ -29,7 +30,10 @@ import tools.jackson.databind.JsonNode;
       "tx-monitor.bootstrap[2].key=txm_0000000000000000000000000000000c",
       "tx-monitor.bootstrap[3].name=Logging",
       "tx-monitor.bootstrap[3].platform=SPRING_BOOT",
-      "tx-monitor.bootstrap[3].key=txm_0000000000000000000000000000000d"
+      "tx-monitor.bootstrap[3].key=txm_0000000000000000000000000000000d",
+      "tx-monitor.bootstrap[4].name=Calls",
+      "tx-monitor.bootstrap[4].platform=SPRING_BOOT",
+      "tx-monitor.bootstrap[4].key=txm_0000000000000000000000000000000e"
     })
 class TelemetryFlowTest extends TelemetryTestBase {
   @Test
@@ -57,6 +61,9 @@ class TelemetryFlowTest extends TelemetryTestBase {
     JsonNode quotes = view.get("endpoints").get(1);
     assertThat(quotes.get("typicalMs").asDouble()).isCloseTo(50, within(2.0));
     assertThat(quotes.get("slowMs").asDouble()).isCloseTo(95, within(2.0));
+    assertThat(quotes.get("slowestMs").asDouble()).isCloseTo(99, within(2.0));
+    // 90 fast answers count fully; 10 failures and one of 2 seconds count 0 and a half.
+    assertThat(view.get("total").get("apdex").asDouble()).isCloseTo(90.5 / 101, within(0.001));
 
     String period =
         "&kind=SERVER&from=" + Instant.now().minusSeconds(3600) + "&to=" + Instant.now();
@@ -65,6 +72,49 @@ class TelemetryFlowTest extends TelemetryTestBase {
     assertThat(slowest.get(0).get("traceId").asString()).isEqualTo(slow);
     assertThat(get("/performance/requests?failedOnly=true&projectId=" + project("Orders") + period))
         .hasSize(10);
+
+    String traces = "/traces?range=HOUR&projectId=" + project("Orders");
+    JsonNode slowestTrace = get(traces + "&slowestFirst=true").get(0);
+    assertThat(slowestTrace.get("traceId").asString()).isEqualTo(slow);
+    assertThat(slowestTrace.get("apps").get(0).asString()).isEqualTo("Orders");
+    assertThat(get(traces)).hasSize(50);
+    assertThat(get(traces + "&offset=100")).hasSize(1);
+    assertThat(get(traces + "&failedOnly=true")).hasSize(10);
+    assertThat(get(traces + "&minMs=1000")).hasSize(1);
+    assertThat(get(traces + "&q=SLOW")).hasSize(1);
+    assertThat(get(traces + "&q=" + slow)).hasSize(1);
+    assertThat(get(traces + "&q=%27%5C")).isEmpty();
+  }
+
+  @Test
+  void splitsCallsIntoQueriesAndOtherServicesAndFindsARequestOnce() {
+    String root = span(id(700), 100, 200, "/orders");
+    String query =
+        child(700, "00000000000000a1", "SELECT orders", 20, "db.system.name", "postgresql");
+    String call = child(700, "00000000000000a2", "GET", 30, "server.address", "rates.internal");
+    assertThat(send('e', spans(root + "," + query + "," + call))).isEqualTo(200);
+    awaitCount("Calls", 1);
+    long project = project("Calls");
+
+    JsonNode database = get("/performance?kind=DATABASE&range=HOUR&projectId=" + project);
+    assertThat(database.get("total").get("count").asInt()).isEqualTo(1);
+    assertThat(database.get("endpoints").get(0).get("endpoint").asString())
+        .isEqualTo("SELECT orders");
+    JsonNode external = get("/performance?kind=EXTERNAL&range=HOUR&projectId=" + project);
+    assertThat(external.get("total").get("count").asInt()).isEqualTo(1);
+    assertThat(external.get("endpoints").get(0).get("endpoint").asString())
+        .isEqualTo("rates.internal");
+    String period = "&from=" + Instant.now().minusSeconds(3600) + "&to=" + Instant.now();
+    String requests = "/performance/requests?projectId=" + project + period;
+    assertThat(get(requests + "&kind=EXTERNAL&endpoint=rates.internal")).hasSize(1);
+    assertThat(get(requests + "&kind=DATABASE&endpoint=rates.internal")).isEmpty();
+
+    for (String filter : List.of("", "&projectId=" + project)) {
+      JsonNode found = get("/traces?range=HOUR&q=/orders" + filter);
+      assertThat(found).hasSize(1);
+      assertThat(found.get(0).get("steps").asInt()).isEqualTo(3);
+      assertThat(found.get(0).get("failedSteps").asInt()).isZero();
+    }
   }
 
   @Test
@@ -138,6 +188,26 @@ class TelemetryFlowTest extends TelemetryTestBase {
     assertThat(call("GET", "/api/v1/traces/" + "f".repeat(32)).statusCode()).isEqualTo(404);
     assertThat(call("GET", "/api/v1/performance?projectId=1&kind=X&range=HOUR").statusCode())
         .isEqualTo(400);
+    assertThat(call("GET", "/api/v1/traces?range=HOUR&offset=-1").statusCode()).isEqualTo(400);
+  }
+
+  private static String child(
+      int trace, String spanId, String name, int millis, String key, String value) {
+    long start = (System.currentTimeMillis() - 60_000) * 1_000_000;
+    return """
+    {"traceId":"%s","spanId":"%s","parentSpanId":"%s","kind":3,"name":"%s",
+     "startTimeUnixNano":"%d","endTimeUnixNano":"%d",
+     "attributes":[{"key":"%s","value":{"stringValue":"%s"}}]}\
+    """
+        .formatted(
+            id(trace),
+            spanId,
+            id(trace).substring(16),
+            name,
+            start,
+            start + millis * 1_000_000L,
+            key,
+            value);
   }
 
   private JsonNode awaitCount(String name, int count) {

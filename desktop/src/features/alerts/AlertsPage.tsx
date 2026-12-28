@@ -28,14 +28,14 @@ export function AlertsPage() {
         </EmptyNote>
       )}
       {!!rules.data?.length && (
-        <>
+        <div className="grid items-start gap-4 @7xl:grid-cols-2">
           <Card title="What to watch" description="Slow and failing apps are checked every 30 seconds, over the last 5 minutes and at least 5 requests.">
             <RuleList rules={rules.data} />
           </Card>
           <Card title="What happened" description="The newest 50, kept for 30 days">
             <AlertHistory alerts={alerts.data ?? []} />
           </Card>
-        </>
+        </div>
       )}
       {creating && projects.data && <RuleDialog projects={projects.data} onClose={() => setCreating(false)} />}
     </>

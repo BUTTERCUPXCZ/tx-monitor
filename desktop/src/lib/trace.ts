@@ -10,9 +10,14 @@ export interface TimelineRow {
   width: number
   /** Time that no inner step explains. */
   ownMs: number
+  /** How many steps are inside, at any depth. */
+  inside: number
 }
 
 const start = (step: TraceStep) => Date.parse(step.startedAt)
+
+/** From the first start to the last end. Work can go on after the answer was sent. */
+export const traceLength = (steps: TraceStep[]) => Math.max(...steps.map((step) => start(step) + step.durationMs)) - Math.min(...steps.map(start))
 
 /** Orders steps as they contain each other. A step whose parent was not saved stands at the top. */
 export function buildTimeline(steps: TraceStep[]): TimelineRow[] {
@@ -23,18 +28,22 @@ export function buildTimeline(steps: TraceStep[]): TimelineRow[] {
     inner.set(parent, [...(inner.get(parent) ?? []), step])
   }
   const first = Math.min(...steps.map(start))
-  const total = Math.max(...steps.map((step) => start(step) + step.durationMs)) - first || 1
+  const total = traceLength(steps) || 1
   const rows: TimelineRow[] = []
   const add = (step: TraceStep, depth: number) => {
     const children = inner.get(step.spanId) ?? []
-    rows.push({
+    const row: TimelineRow = {
       step,
       depth,
       left: ((start(step) - first) / total) * 100,
       width: (step.durationMs / total) * 100,
       ownMs: ownTime(step, children),
-    })
+      inside: 0,
+    }
+    rows.push(row)
+    const before = rows.length
     children.forEach((child) => add(child, depth + 1))
+    row.inside = rows.length - before
   }
   inner.get('')?.forEach((step) => add(step, 0))
   return rows
@@ -54,6 +63,41 @@ function ownTime(step: TraceStep, children: TraceStep[]): number {
     }
   }
   return step.durationMs - covered
+}
+
+/** Leaves out everything inside the folded steps. */
+export function visibleRows(rows: TimelineRow[], folded: ReadonlySet<string>): TimelineRow[] {
+  let hiddenUntil = 0
+  return rows.filter(({ step, inside }, index) => {
+    if (index < hiddenUntil) return false
+    if (folded.has(step.spanId)) hiddenUntil = index + 1 + inside
+    return true
+  })
+}
+
+/**
+ * The connecting lines before each row, one for every level it is inside. True means that the line
+ * goes on below, because more steps of that level follow.
+ */
+export function treeLines(rows: TimelineRow[]): boolean[][] {
+  const follows: boolean[] = []
+  return rows
+    .toReversed()
+    .map(({ depth }) => {
+      const lines = Array.from({ length: depth }, (_, level) => follows[level + 1] ?? false)
+      follows.length = Math.min(follows.length, depth + 1)
+      follows[depth] = true
+      return lines
+    })
+    .toReversed()
+}
+
+const APP_COLORS = ['var(--chart-main)', 'var(--chart-fourth)', 'var(--chart-third)', 'var(--chart-second)']
+
+/** A colour for each app in the request. More apps than colours share grey, and their names tell them apart. */
+export function appColors(steps: TraceStep[]): Map<number, string> {
+  const ids = [...new Set(steps.map((step) => step.projectId))].sort((a, b) => a - b)
+  return new Map(ids.map((id, index) => [id, APP_COLORS[index] ?? 'var(--color-fg-quaternary)']))
 }
 
 /** The step to look at first: the one that took the most time by itself. */

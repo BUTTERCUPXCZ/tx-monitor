@@ -3,7 +3,7 @@ import type { ComponentProps, FC } from "react";
 import { cx } from "@/utils/cx";
 
 const FIELD_STYLES =
-    "w-full min-w-0 rounded-full bg-primary px-4 py-2 text-md text-primary shadow-xs ring-1 ring-primary ring-inset outline-hidden transition-shadow duration-100 ease-linear placeholder:text-placeholder focus:ring-2 focus:ring-brand disabled:cursor-not-allowed disabled:bg-secondary disabled:text-secondary aria-invalid:ring-error_subtle aria-invalid:focus:ring-2 aria-invalid:focus:ring-error";
+    "w-full min-w-0 rounded-md bg-primary px-4 py-2 text-md text-primary shadow-xs ring-1 ring-primary ring-inset outline-hidden transition-shadow duration-100 ease-linear placeholder:text-placeholder focus:ring-2 focus:ring-brand disabled:cursor-not-allowed disabled:bg-secondary disabled:text-secondary aria-invalid:ring-error_subtle aria-invalid:focus:ring-2 aria-invalid:focus:ring-error";
 
 interface InputProps extends ComponentProps<"input"> {
     /** Decorative icon inside the field, before the text. */

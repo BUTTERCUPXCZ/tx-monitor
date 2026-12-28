@@ -1,5 +1,5 @@
 import { Table } from '@/components/application/table/table'
-import { duration, type Moment, momentText, percent, type Range, rate, share } from '@/lib/performance'
+import { duration, type Moment, momentText, percent, type Range, rate, score, share } from '@/lib/performance'
 import type { PerformancePoint } from '@/lib/types'
 
 interface Props {
@@ -22,6 +22,8 @@ export function NumbersTable({ points, stepMs, range, onSelect }: Props) {
           <Table.Head isRowHeader label="Time" className="w-full" />
           <Table.Head label="Typical" />
           <Table.Head label="Slow" />
+          <Table.Head label="Slowest" />
+          <Table.Head label="Apdex" />
           <Table.Head label="Per minute" />
           <Table.Head label="Failed" />
         </Table.Header>
@@ -31,6 +33,8 @@ export function NumbersTable({ points, stepMs, range, onSelect }: Props) {
               <Table.Cell className="whitespace-nowrap">{momentText({ from: row.id, to: row.id + stepMs }, range)}</Table.Cell>
               <Table.Cell>{duration(row.typicalMs ?? 0)}</Table.Cell>
               <Table.Cell>{duration(row.slowMs ?? 0)}</Table.Cell>
+              <Table.Cell>{duration(row.slowestMs ?? 0)}</Table.Cell>
+              <Table.Cell>{score(row.apdex ?? 0)}</Table.Cell>
               <Table.Cell>{rate(row.perMinute)}</Table.Cell>
               <Table.Cell>{percent(share(row.failed, row.count))}</Table.Cell>
             </Table.Row>

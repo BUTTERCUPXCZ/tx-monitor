@@ -34,7 +34,7 @@ export function EventsSection({ issueId }: { issueId: number }) {
     return <p className="text-md text-tertiary">The details were deleted after 30 days. Only the count is kept.</p>
   }
   return (
-    <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_18rem]">
+    <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_18rem]">
       <EventView id={shownId} />
       <Card title="Every time it happened" description="Select one to see its details">
         <ul className="max-h-120 overflow-y-auto px-2 pb-2">
@@ -81,13 +81,17 @@ function EventView({ id }: { id: number }) {
   if (event.isPending) return <Loading>Loading the error…</Loading>
   if (event.isError) return <ErrorNote error={event.error} onRetry={() => void event.refetch()} />
   return (
-    <div className="flex min-w-0 flex-col gap-5">
-      <StackTrace key={id} event={event.data} />
-      <RequestLink traceId={event.data.error.traceId} />
-      <RelatedErrors event={event.data} />
-      <StepsBefore event={event.data} />
-      {event.data.error.traceId && <RequestLogs traceId={event.data.error.traceId} hideRequestLink />}
-      <EventDetails event={event.data} />
+    <div className="grid min-w-0 items-start gap-4 @min-[90rem]:grid-cols-2">
+      <div className="flex min-w-0 flex-col gap-4">
+        <StackTrace key={id} event={event.data} />
+        <RequestLink traceId={event.data.error.traceId} />
+        <RelatedErrors event={event.data} />
+        {event.data.error.traceId && <RequestLogs traceId={event.data.error.traceId} hideRequestLink />}
+      </div>
+      <div className="flex min-w-0 flex-col gap-4">
+        <StepsBefore event={event.data} />
+        <EventDetails event={event.data} />
+      </div>
     </div>
   )
 }

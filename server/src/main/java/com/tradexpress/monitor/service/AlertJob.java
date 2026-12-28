@@ -2,7 +2,7 @@ package com.tradexpress.monitor.service;
 
 import com.tradexpress.monitor.dto.AlertKind;
 import com.tradexpress.monitor.dto.AlertRule;
-import com.tradexpress.monitor.dto.SpanKind;
+import com.tradexpress.monitor.dto.TrafficKind;
 import com.tradexpress.monitor.exception.TelemetryException;
 import com.tradexpress.monitor.model.Platform;
 import com.tradexpress.monitor.repository.AlertRepository;
@@ -72,10 +72,10 @@ public class AlertJob {
   }
 
   /** Page loads are only timed, so a React app fails in the requests it sends. */
-  private static SpanKind measured(AlertRule rule) {
+  private static TrafficKind measured(AlertRule rule) {
     if (rule.platform() != Platform.REACT) {
-      return SpanKind.SERVER;
+      return TrafficKind.SERVER;
     }
-    return rule.kind() == AlertKind.SLOW ? SpanKind.PAGE : SpanKind.CLIENT;
+    return rule.kind() == AlertKind.SLOW ? TrafficKind.PAGE : TrafficKind.CLIENT;
   }
 }

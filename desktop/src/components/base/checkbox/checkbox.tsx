@@ -15,8 +15,8 @@ export const CheckboxBase = ({ className, isSelected, isDisabled, isIndeterminat
     return (
         <div
             className={cx(
-                "relative flex size-4 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-[5px] bg-primary ring-1 ring-control ring-inset",
-                size === "md" && "size-5 rounded-[7px]",
+                "relative flex size-4 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-sm bg-primary ring-1 ring-control ring-inset",
+                size === "md" && "size-5 rounded-sm",
                 (isSelected || isIndeterminate) && "bg-brand-solid ring-brand-solid",
                 isDisabled && "cursor-not-allowed opacity-50",
                 isDisabled && !(isSelected || isIndeterminate) && "bg-tertiary",

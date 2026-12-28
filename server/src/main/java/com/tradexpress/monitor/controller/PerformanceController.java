@@ -3,9 +3,11 @@ package com.tradexpress.monitor.controller;
 import com.tradexpress.monitor.dto.PerformanceView;
 import com.tradexpress.monitor.dto.RequestFilter;
 import com.tradexpress.monitor.dto.RequestView;
-import com.tradexpress.monitor.dto.SpanKind;
 import com.tradexpress.monitor.dto.TimeRange;
+import com.tradexpress.monitor.dto.TraceFilter;
+import com.tradexpress.monitor.dto.TraceSummary;
 import com.tradexpress.monitor.dto.TraceView;
+import com.tradexpress.monitor.dto.TrafficKind;
 import com.tradexpress.monitor.service.PerformanceService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Pattern;
@@ -30,13 +32,18 @@ public class PerformanceController {
 
   @GetMapping("/performance")
   public PerformanceView overview(
-      @RequestParam long projectId, @RequestParam SpanKind kind, @RequestParam TimeRange range) {
+      @RequestParam long projectId, @RequestParam TrafficKind kind, @RequestParam TimeRange range) {
     return performance.overview(projectId, kind, range);
   }
 
   @GetMapping("/performance/requests")
   public List<RequestView> requests(@Valid @ModelAttribute RequestFilter filter) {
     return performance.slowestRequests(filter);
+  }
+
+  @GetMapping("/traces")
+  public List<TraceSummary> traces(@Valid @ModelAttribute TraceFilter filter) {
+    return performance.traces(filter);
   }
 
   @GetMapping("/traces/{traceId}")

@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { LayoutLeft } from '@untitledui/icons'
 import { lazy, Suspense, useState } from 'react'
 import { ErrorNote, Loading } from '@/components/app/Notice'
+import { PageGuard } from '@/components/app/PageGuard'
 import { Sidebar } from '@/components/app/Sidebar'
 import { TitleBar } from '@/components/app/TitleBar'
 import { IconButton } from '@/components/base/buttons/icon-button'
@@ -10,9 +11,10 @@ import { ConnectPage } from '@/features/connect/ConnectPage'
 import { IssueDetailPage } from '@/features/issue-detail/IssueDetailPage'
 import { IssuesPage } from '@/features/issues/IssuesPage'
 import { LogsPage } from '@/features/logs/LogsPage'
-import { TracePage } from '@/features/performance/TracePage'
 import { ProjectsPage } from '@/features/projects/ProjectsPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
+import { TracePage } from '@/features/traces/TracePage'
+import { TracesPage } from '@/features/traces/TracesPage'
 import { useDarkMode } from '@/hooks/use-dark-mode'
 import { useIsMobile } from '@/hooks/use-is-mobile'
 import { useLive } from '@/hooks/use-live'
@@ -23,6 +25,8 @@ import { DEFAULT_FILTERS } from '@/lib/issue-query'
 import { DEFAULT_LOG_FILTERS } from '@/lib/log-query'
 import { getConnection } from '@/lib/native'
 import { DEFAULT_PERFORMANCE, type Range } from '@/lib/performance'
+import { toHash } from '@/lib/route'
+import { DEFAULT_TRACE_FILTERS } from '@/lib/trace-query'
 
 /** The graph library is large and only these pages need it. */
 const AiPage = lazy(() => import('@/features/ai/AiPage'))
@@ -67,6 +71,7 @@ function Workspace({ live, dark, onToggleTheme }: { live: boolean; dark: boolean
   const [dashboard, setDashboard] = useState(DEFAULT_DASHBOARD)
   const [ai, setAi] = useState(DEFAULT_AI)
   const [uptimeRange, setUptimeRange] = useState<Range>('DAY')
+  const [traceFilters, setTraceFilters] = useState(DEFAULT_TRACE_FILTERS)
   const [logFilters, setLogFilters] = useState(DEFAULT_LOG_FILTERS)
 
   return (
@@ -88,20 +93,24 @@ function Workspace({ live, dark, onToggleTheme }: { live: boolean; dark: boolean
             <span className="font-heading text-md font-semibold text-brand-primary">TX Monitor</span>
           </div>
         )}
-        <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-6 sm:px-6">
-          {route.view === 'issues' && <IssuesPage filters={filters} onFiltersChange={setFilters} />}
-          {route.view === 'issue' && <IssueDetailPage key={route.id} id={route.id} />}
-          <Suspense fallback={<Loading>Loading the graphs…</Loading>}>
-            {route.view === 'performance' && <PerformancePage filters={performance} onFiltersChange={setPerformance} />}
-            {route.view === 'dashboards' && <DashboardsPage choice={dashboard} onChoiceChange={setDashboard} />}
-            {route.view === 'ai' && <AiPage choice={ai} onChoiceChange={setAi} />}
-            {route.view === 'uptime' && <UptimePage range={uptimeRange} onRangeChange={setUptimeRange} />}
-          </Suspense>
-          {route.view === 'alerts' && <AlertsPage />}
-          {route.view === 'logs' && <LogsPage filters={logFilters} onFiltersChange={setLogFilters} />}
-          {route.view === 'trace' && <TracePage key={route.traceId} traceId={route.traceId} />}
-          {route.view === 'projects' && <ProjectsPage selectedId={route.id} />}
-          {route.view === 'settings' && <SettingsPage />}
+        {/* Pages fill the window. Their columns follow this width, which also changes with the sidebar. */}
+        <div className="@container flex w-full flex-col gap-4 px-4 py-5 sm:px-6">
+          <PageGuard key={toHash(route)}>
+            {route.view === 'issues' && <IssuesPage filters={filters} onFiltersChange={setFilters} />}
+            {route.view === 'issue' && <IssueDetailPage key={route.id} id={route.id} />}
+            <Suspense fallback={<Loading>Loading the graphs…</Loading>}>
+              {route.view === 'performance' && <PerformancePage filters={performance} onFiltersChange={setPerformance} />}
+              {route.view === 'dashboards' && <DashboardsPage choice={dashboard} onChoiceChange={setDashboard} />}
+              {route.view === 'ai' && <AiPage choice={ai} onChoiceChange={setAi} />}
+              {route.view === 'uptime' && <UptimePage range={uptimeRange} onRangeChange={setUptimeRange} />}
+            </Suspense>
+            {route.view === 'alerts' && <AlertsPage />}
+            {route.view === 'logs' && <LogsPage filters={logFilters} onFiltersChange={setLogFilters} />}
+            {route.view === 'traces' && <TracesPage filters={traceFilters} onFiltersChange={setTraceFilters} />}
+            {route.view === 'trace' && <TracePage key={route.traceId} traceId={route.traceId} />}
+            {route.view === 'projects' && <ProjectsPage selectedId={route.id} />}
+            {route.view === 'settings' && <SettingsPage />}
+          </PageGuard>
         </div>
       </main>
     </div>

@@ -1,4 +1,4 @@
-import type { RequestKind } from './types'
+import type { Platform, TrafficKind } from './types'
 
 export type Range = 'HOUR' | 'DAY' | 'WEEK' | 'MONTH'
 
@@ -11,8 +11,8 @@ export interface Moment {
 /** What the performance page shows. Kept while a request is open. */
 export interface PerformanceFilters {
   projectId: number | null
-  /** Only React apps have a choice: page loads or requests. */
-  kind: RequestKind
+  /** Which tab is open. An app that does not have it shows its first one. */
+  kind: TrafficKind
   range: Range
   endpoint: string | null
   moment: Moment | null
@@ -28,12 +28,24 @@ export const DEFAULT_PERFORMANCE: PerformanceFilters = {
   failedOnly: false,
 }
 
+const TABS: Record<'browser' | 'server', Partial<Record<TrafficKind, string>>> = {
+  browser: { PAGE: 'Page loads', CLIENT: 'Requests it sends' },
+  server: { SERVER: 'Overview', DATABASE: 'Database calls', EXTERNAL: 'Other services' },
+}
+
+export const tabsOf = (platform: Platform) => TABS[platform === 'REACT' ? 'browser' : 'server']
+
+export function kindFor(platform: Platform, wanted: TrafficKind): TrafficKind {
+  if (wanted in tabsOf(platform)) return wanted
+  return platform === 'REACT' ? 'PAGE' : 'SERVER'
+}
+
 const RANGE_MS: Record<Range, number> = { HOUR: 3_600_000, DAY: 86_400_000, WEEK: 604_800_000, MONTH: 2_592_000_000 }
 
 export const RANGE_WORDS: Record<Range, string> = { HOUR: 'last hour', DAY: 'last 24 hours', WEEK: 'last 7 days', MONTH: 'last 30 days' }
 
 /** The period of the request list: the selected moment, or everything the graphs show. */
-export function requestQuery(filters: PerformanceFilters, projectId: number, kind: RequestKind, now = Date.now()): string {
+export function requestQuery(filters: PerformanceFilters, projectId: number, kind: TrafficKind, now = Date.now()): string {
   const { from, to } = filters.moment ?? { from: now - RANGE_MS[filters.range], to: now + 60_000 }
   const query = new URLSearchParams({
     projectId: String(projectId),
@@ -64,6 +76,9 @@ export function evenTicks(most: number): number[] {
 export const share = (part: number, whole: number) => (whole === 0 ? 0 : (part / whole) * 100)
 
 export const percent = (value: number) => `${trim(value, value < 10 ? 1 : 0)}%`
+
+/** The Apdex score, such as "0.95". */
+export const score = (value: number) => value.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 export const rate = (value: number) => trim(value, value < 10 ? 1 : 0)
 

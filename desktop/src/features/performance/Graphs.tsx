@@ -2,11 +2,11 @@ import { useState } from 'react'
 import { Card } from '@/components/app/Card'
 import { ChartLegend } from '@/components/application/charts/charts-base'
 import { Button } from '@/components/base/buttons/button'
-import { duration, type Moment, percent, type Range, rate } from '@/lib/performance'
+import { duration, type Moment, percent, type Range, rate, score } from '@/lib/performance'
 import type { Performance } from '@/lib/types'
 import { cx } from '@/utils/cx'
 import { NumbersTable } from './NumbersTable'
-import { FAILED, NO_REQUESTS, PER_MINUTE, TIMES } from './series'
+import { APDEX, FAILED, NO_REQUESTS, PER_MINUTE, TIMES } from './series'
 import { TimeChart } from './TimeChart'
 
 interface Props {
@@ -33,25 +33,32 @@ export function Graphs({ data, range, things, canFail, moment, onSelect }: Props
       </Card>
     )
   }
+  const time = canFail ? 'Response time' : 'Load time'
   return (
-    <>
-      <Card
-        title={canFail ? 'Response time' : 'Load time'}
-        description="Half are faster than “Typical”. 95 of 100 are faster than “Slow”."
-        actions={<div className="flex flex-wrap items-center gap-5"><ChartLegend items={TIMES} />{toggle}</div>}
-      >
-        <TimeChart {...shared} {...NO_REQUESTS} label={canFail ? 'Response time' : 'Load time'} series={TIMES} shape="line" format={duration} atLeast={10} />
-      </Card>
-      <div className={cx('grid gap-5', canFail && 'lg:grid-cols-2')}>
+    <div className="flex flex-col gap-2">
+      <div className="self-end">{toggle}</div>
+      <div className={cx('grid gap-4 @4xl:grid-cols-2', canFail ? '@min-[90rem]:grid-cols-4' : '@6xl:grid-cols-3')}>
+        <Card title={time} description="50, 95 and 99 of 100 are faster than these lines">
+          <TimeChart {...shared} {...NO_REQUESTS} label={time} series={TIMES} shape="line" format={duration} atLeast={10} />
+          <Legend items={TIMES} />
+        </Card>
         <Card title={`${things} per minute`} description="How busy the app is">
-          <TimeChart {...shared} {...NO_REQUESTS} label={`${things} per minute`} series={PER_MINUTE} shape="bar" format={rate} atLeast={1} />
+          <TimeChart {...shared} {...NO_REQUESTS} label={`${things} per minute`} series={PER_MINUTE} shape="line" format={rate} atLeast={1} />
+          <Legend items={PER_MINUTE} />
+        </Card>
+        <Card title="Apdex" description={`1 is best: all worked within ${duration(data.goalMs)}`}>
+          <TimeChart {...shared} {...NO_REQUESTS} label="Apdex" series={APDEX} shape="line" format={score} atLeast={1} />
+          <Legend items={APDEX} />
         </Card>
         {canFail && (
           <Card title="Error rate" description="How many of 100 failed">
             <TimeChart {...shared} {...NO_REQUESTS} label="Error rate" series={FAILED} shape="bar" format={percent} atLeast={10} />
+            <Legend items={FAILED} />
           </Card>
         )}
       </div>
-    </>
+    </div>
   )
 }
+
+const Legend = ({ items }: { items: { name: string; color: string }[] }) => <div className="flex justify-center px-3 pb-4 whitespace-nowrap [&_li]:gap-1.5 [&_li]:text-xs [&_ul]:justify-center [&_ul]:gap-x-3"><ChartLegend items={items} /></div>

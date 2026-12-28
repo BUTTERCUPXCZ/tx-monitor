@@ -134,6 +134,18 @@ Fewer than 5 requests never start an alert, and end an open one. A rule has at m
 same transaction and reach the desktop app the same way as issues. The desktop app always shows them,
 unless notifications are off. While ClickHouse is stopped nothing is checked, and open alerts stay open.
 
+## Performance and trace screens
+
+The layout follows SigNoz with the TX Navigator colours and nearly square corners. Database calls are
+`CLIENT` spans with a `db.system.name`; every other `CLIENT` span is a call to another service.
+
+Apdex is (good + acceptable / 2) / all. Good is up to 500 ms, or 2 seconds for page loads; acceptable
+is up to four times that; a failure counts as 0.
+
+The trace search lists the first step of each request. A request that starts in an app without TX
+Monitor has no first step here, so it is found only after choosing one of the apps it reached. It
+offers up to 10,000 results.
+
 ## Uptime
 
 The worker asks each address for an answer every minute (`TX_MONITOR_UPTIME_INTERVAL`), waits at most

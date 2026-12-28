@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { DEFAULT_PERFORMANCE, duration, evenTicks, percent, requestQuery, share } from './performance'
+import { kindFor, score, DEFAULT_PERFORMANCE, duration, evenTicks, percent, requestQuery, share } from './performance'
 
 it('writes times shortly', () => {
   expect([0, 0.04, 0.44, 85.4, 1_250, 90_000].map(duration)).toEqual(['0 ms', '<0.1 ms', '0.4 ms', '85 ms', '1.25 s', '1.5 min'])
@@ -30,3 +30,11 @@ it('asks for the whole period without a moment', () => {
   expect(query.get('from')).toBe('1970-01-01T00:00:00.000Z')
   expect(query.has('endpoint')).toBe(false)
 })
+
+it('opens a tab that the app has', () => {
+  expect(kindFor('REACT', 'DATABASE')).toBe('PAGE')
+  expect(kindFor('FASTAPI', 'PAGE')).toBe('SERVER')
+  expect(kindFor('FASTAPI', 'EXTERNAL')).toBe('EXTERNAL')
+})
+
+it('writes scores with two digits', () => expect(score(0.9)).toBe('0.90'))

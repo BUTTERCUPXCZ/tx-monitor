@@ -8,7 +8,7 @@ import java.time.Instant;
 /** Selects requests of one app. The endpoint and failedOnly may be left out. */
 public record RequestFilter(
     @Positive long projectId,
-    @NotNull SpanKind kind,
+    @NotNull TrafficKind kind,
     @NotNull Instant from,
     @NotNull Instant to,
     @Size(max = 1000) String endpoint,

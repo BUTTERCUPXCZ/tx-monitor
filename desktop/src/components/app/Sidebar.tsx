@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Activity, AlertTriangle, BarChartSquare02, Bell01, File06, Folder, LayoutLeft, LineChartUp01, Moon01, Settings01, Stars01, Sun, XClose } from '@untitledui/icons'
+import { Activity, AlertTriangle, BarChartSquare02, Bell01, Dataflow03, File06, Folder, LayoutLeft, LineChartUp01, Moon01, Settings01, Stars01, Sun, XClose } from '@untitledui/icons'
 import type { ReactNode } from 'react'
 import { NavButton } from '@/components/application/app-navigation/nav-button'
 import { Dialog, Modal, ModalOverlay } from '@/components/application/modals/modal'
@@ -55,7 +55,7 @@ function SidebarContent({ route, live, dark, onToggleTheme, onClose, close }: Si
   return (
     <div className="flex h-full flex-col bg-primary">
       <div className="flex items-center gap-3 px-4 pt-5 pb-3">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-950 text-xs font-semibold text-white ring-1 ring-secondary_alt ring-inset" aria-hidden>
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-brand-950 text-xs font-semibold text-white ring-1 ring-secondary_alt ring-inset" aria-hidden>
           TX
         </span>
         <p className="min-w-0 flex-1 truncate font-heading text-md font-semibold text-brand-primary">TX Monitor</p>
@@ -64,7 +64,8 @@ function SidebarContent({ route, live, dark, onToggleTheme, onClose, close }: Si
       <nav aria-label="Main menu" className="min-h-0 flex-1 overflow-y-auto px-3 pt-2 pb-4">
         <ul className="flex flex-col">
           <li className="py-px"><NavButton icon={AlertTriangle} current={route.view === 'issues' || route.view === 'issue'} onPress={go({ view: 'issues' })}>Issues</NavButton></li>
-          <li className="py-px"><NavButton icon={LineChartUp01} current={route.view === 'performance' || route.view === 'trace'} onPress={go({ view: 'performance' })}>Performance</NavButton></li>
+          <li className="py-px"><NavButton icon={LineChartUp01} current={route.view === 'performance'} onPress={go({ view: 'performance' })}>Performance</NavButton></li>
+          <li className="py-px"><NavButton icon={Dataflow03} current={route.view === 'traces' || route.view === 'trace'} onPress={go({ view: 'traces' })}>Traces</NavButton></li>
           <li className="py-px"><NavButton icon={BarChartSquare02} current={route.view === 'dashboards'} onPress={go({ view: 'dashboards' })}>Dashboards</NavButton></li>
           <li className="py-px"><NavButton icon={Activity} current={route.view === 'uptime'} onPress={go({ view: 'uptime' })}>Uptime</NavButton></li>
           <li className="py-px"><NavButton icon={Stars01} current={route.view === 'ai'} onPress={go({ view: 'ai' })}>AI</NavButton></li>

@@ -12,7 +12,7 @@ const colors = sortCx({
 });
 
 const types = sortCx({
-    "pill-color": { root: "rounded-full", sm: "px-2 py-0.5 text-xs", md: "px-2.5 py-0.5 text-sm" },
+    "pill-color": { root: "rounded-md", sm: "px-2 py-0.5 text-xs", md: "px-2.5 py-0.5 text-sm" },
     color: { root: "rounded-md", sm: "px-1.5 py-0.5 text-xs", md: "px-2 py-0.5 text-sm" },
 });
 
@@ -24,11 +24,13 @@ interface BadgeProps {
     color?: BadgeColor;
     /** Shown before the text. */
     icon?: FC<{ className?: string }>;
+    /** The colour of a dot before the text. */
+    dot?: string;
     children: ReactNode;
     className?: string;
 }
 
-export const Badge = ({ type = "pill-color", size = "sm", color = "gray", icon: Icon, children, className }: BadgeProps) => (
+export const Badge = ({ type = "pill-color", size = "sm", color = "gray", icon: Icon, dot, children, className }: BadgeProps) => (
     <span
         className={cx(
             "flex size-max items-center gap-1 font-medium whitespace-nowrap ring-1 ring-inset",
@@ -39,6 +41,7 @@ export const Badge = ({ type = "pill-color", size = "sm", color = "gray", icon: 
         )}
     >
         {Icon && <Icon aria-hidden="true" className={cx("size-3 stroke-3", colors[color].addon)} />}
+        {dot && <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full" style={{ background: dot }} />}
         {children}
     </span>
 );

@@ -1,13 +1,21 @@
 import { useQuery } from '@tanstack/react-query'
+import type { ReactNode } from 'react'
 import { Card } from '@/components/app/Card'
 import { api } from '@/lib/api'
 import { LOGS_PER_LOAD } from '@/lib/log-query'
 import { LogList } from './LogList'
 
-/** What the apps logged during one request. Shows nothing without logs, because they are optional. */
-export function RequestLogs({ traceId, hideRequestLink }: { traceId: string; hideRequestLink?: boolean }) {
+interface Props {
+  traceId: string
+  hideRequestLink?: boolean
+  /** Shown without logs. Logs are optional, so by default nothing is. */
+  empty?: ReactNode
+}
+
+/** What the apps logged during one request. */
+export function RequestLogs({ traceId, hideRequestLink, empty = null }: Props) {
   const logs = useQuery({ queryKey: ['logs', 'request', traceId], queryFn: () => api.requestLogs(traceId) })
-  if (!logs.data?.length) return null
+  if (!logs.data?.length) return logs.isPending ? null : empty
   return (
     <Card
       title="Logs of this request"

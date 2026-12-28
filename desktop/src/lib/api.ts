@@ -20,9 +20,10 @@ import type {
   Performance,
   Platform,
   Project,
-  RequestKind,
   RequestSummary,
   Trace,
+  TraceSummary,
+  TrafficKind,
   Uptime,
   UptimeCheck,
 } from './types'
@@ -38,10 +39,11 @@ export const api = {
     request<EventSummary[]>('GET', `/issues/${issueId}/events?limit=${EVENTS_PER_LOAD}${before ? `&before=${before}` : ''}`),
   event: (id: number) => request<EventDetail>('GET', `/events/${id}`),
   related: (id: number) => request<EventSummary[]>('GET', `/events/${id}/related`),
-  performance: (projectId: number, kind: RequestKind, range: Range) =>
+  performance: (projectId: number, kind: TrafficKind, range: Range) =>
     request<Performance>('GET', `/performance?projectId=${projectId}&kind=${kind}&range=${range}`),
   /** The query comes from requestQuery. */
   requests: (query: string) => request<RequestSummary[]>('GET', `/performance/requests?${query}`),
+  traces: (query: string) => request<TraceSummary[]>('GET', `/traces?${query}`),
   trace: (traceId: string) => request<Trace>('GET', `/traces/${traceId}`),
   /** The query comes from logQuery. */
   logs: (query: string) => request<Log[]>('GET', `/logs?${query}`),

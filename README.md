@@ -65,8 +65,9 @@ Every `/api/v1` address needs the header `Authorization: Bearer <TXM_ACCESS_TOKE
 | `PATCH /issues` | Mark as fixed, ignore or reopen: `{"ids":[1],"status":"RESOLVED"}` |
 | `GET /issues/{id}`, `GET /issues/{id}/events` | One issue and its errors |
 | `GET /events/{id}`, `GET /events/{id}/related` | One error with its stack trace, and errors of the same trace |
-| `GET /performance?projectId=&kind=&range=` | Numbers for the graphs; `kind` is `PAGE`, `SERVER` or `CLIENT`, `range` is `HOUR`, `DAY`, `WEEK` or `MONTH` |
+| `GET /performance?projectId=&kind=&range=` | Numbers for the graphs; `kind` is `PAGE`, `SERVER`, `CLIENT`, `DATABASE` or `EXTERNAL`, `range` is `HOUR`, `DAY`, `WEEK` or `MONTH` |
 | `GET /performance/requests` | The 50 slowest requests; filters `projectId`, `kind`, `from`, `to`, `endpoint`, `failedOnly` |
+| `GET /traces?range=` | Searches requests, 50 at a time; filters `projectId`, `q`, `failedOnly`, `minMs`, `slowestFirst`, `offset` |
 | `GET /traces/{traceId}` | Every step and error of one request |
 | `GET /logs?range=` | 100 logs, newest first; filters `projectId`, `level`, `q`, `traceId`; `before` and `beforeId` of the last one load older logs |
 | `GET /metrics/names?projectId=` | The metrics an app sent in the last 7 days |

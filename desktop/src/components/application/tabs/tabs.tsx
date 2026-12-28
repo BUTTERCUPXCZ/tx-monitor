@@ -73,7 +73,7 @@ const sizes = {
 const getHorizontalStyles = ({ size, fullWidth }: { size?: "sm" | "md"; fullWidth?: boolean }) => ({
     "button-brand": "gap-1",
     "button-gray": "gap-1",
-    "button-border": cx("gap-1 rounded-[10px] bg-secondary_alt p-1 ring-1 ring-secondary ring-inset", size === "md" && "rounded-xl p-1.5"),
+    "button-border": cx("gap-1 rounded-md bg-secondary_alt p-1 ring-1 ring-secondary ring-inset", size === "md" && "rounded-xl p-1.5"),
     "button-minimal": "gap-0.5 rounded-lg bg-secondary_alt ring-1 ring-inset ring-secondary",
     underline: cx("gap-3", fullWidth && "w-full gap-4"),
     line: "gap-2",
@@ -197,7 +197,7 @@ export const Tab = ({ label, children, badge, icon: Icon, className, ...otherPro
                         {typeof children === "function" ? children(state) : children || label}
 
                         {/* Badge */}
-                        {badge && (
+                        {!!badge && (
                             <Badge
                                 size="sm"
                                 type={showPillColorBadge ? "pill-color" : "color"}

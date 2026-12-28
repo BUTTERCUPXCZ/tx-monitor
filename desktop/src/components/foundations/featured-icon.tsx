@@ -3,8 +3,8 @@ import type { FC } from "react";
 import { cx, sortCx } from "@/utils/cx";
 
 const sizes = sortCx({
-    md: { root: "size-10 rounded-full", icon: "size-5" },
-    lg: { root: "size-12 rounded-full", icon: "size-6" },
+    md: { root: "size-10 rounded-lg", icon: "size-5" },
+    lg: { root: "size-12 rounded-lg", icon: "size-6" },
 });
 
 interface FeaturedIconProps {

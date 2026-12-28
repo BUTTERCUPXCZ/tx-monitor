@@ -14,13 +14,13 @@
   /* Plus Jakarta Sans for headings, Inter for everything else, Geist Mono for codes: as TX LogiNet. */
   --font-sans: var(--font-body);
   --font-heading: var(--font-display);
-  /* Round corners everywhere (user's request, 2026-12-24): buttons, fields and badges are pills, menu items
-     and tiles 16px, cards 20px, dialogs and the message box 28px. Softer than TX LogiNet's 8/12/16. */
-  --radius-sm: 0.5rem;
-  --radius-md: 0.75rem;
-  --radius-lg: 1rem;
-  --radius-xl: 1.25rem;
-  --radius-2xl: 1.75rem;
+  /* Nearly square corners, as in SigNoz (user's request, 2026-12-28). Only avatars, dots and radio
+     buttons are round. */
+  --radius-sm: 0.125rem;
+  --radius-md: 0.25rem;
+  --radius-lg: 0.25rem;
+  --radius-xl: 0.25rem;
+  --radius-2xl: 0.375rem;
   --ease-out: cubic-bezier(0.2, 0, 0, 1);
 }
 
@@ -28,11 +28,15 @@
 :root {
   --chart-main: #257de0;
   --chart-second: #f47230;
+  --chart-third: #7a29a3;
+  --chart-fourth: #0b5d3b;
   --chart-failed: #dc3c3d;
 }
 .dark {
   --chart-main: #338ced;
   --chart-second: #e76624;
+  --chart-third: #dca3d2;
+  --chart-fourth: #8cf2a4;
   --chart-failed: #dc3c3d;
 }
 
