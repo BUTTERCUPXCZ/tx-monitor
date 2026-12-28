@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Folder, LineChartUp01 } from '@untitledui/icons'
+import { ArrowLeft, Folder, LineChartUp01 } from '@untitledui/icons'
 import { Choice } from '@/components/app/Choice'
 import { ChoiceSelect } from '@/components/app/ChoiceSelect'
 import { EmptyNote, ErrorNote, Loading } from '@/components/app/Notice'
@@ -10,7 +10,7 @@ import { Button } from '@/components/base/buttons/button'
 import { navigate } from '@/hooks/use-route'
 import { api } from '@/lib/api'
 import { formatCount } from '@/lib/format'
-import { duration, kindFor, percent, type PerformanceFilters, type Range, RANGE_WORDS, score, share, tabsOf } from '@/lib/performance'
+import { duration, kindFor, percent, PERFORMANCE_RANGES, type PerformanceFilters, type Range, RANGE_WORDS, score, share, tabsOf } from '@/lib/performance'
 import type { Performance, Project, TrafficKind } from '@/lib/types'
 import { cx } from '@/utils/cx'
 import { Graphs } from './Graphs'
@@ -19,40 +19,42 @@ import { RELOAD_MS } from '@/lib/reload'
 import { RequestList } from './RequestList'
 
 interface Props {
+  projectId: number
   filters: PerformanceFilters
   onFiltersChange: (filters: PerformanceFilters) => void
 }
 
-export default function PerformancePage({ filters, onFiltersChange }: Props) {
+/** The graphs of one app. */
+export default function PerformancePage({ projectId, filters, onFiltersChange }: Props) {
   const projects = useQuery({ queryKey: ['projects'], queryFn: api.projects })
-  const project = projects.data?.find(({ id }) => id === filters.projectId) ?? projects.data?.[0]
+  const project = projects.data?.find(({ id }) => id === projectId)
   const change = (part: Partial<PerformanceFilters>) => onFiltersChange({ ...filters, ...part })
 
   if (projects.isPending) return <Loading>Loading projects…</Loading>
   if (projects.isError) return <ErrorNote error={projects.error} onRetry={() => void projects.refetch()} />
   if (!project) {
     return (
-      <EmptyNote icon={Folder} title="No projects yet" action={<Button onPress={() => navigate({ view: 'projects' })}>Go to projects</Button>}>
-        Create a project and connect your app. Its graphs then appear here.
+      <EmptyNote icon={Folder} title="This app no longer exists" action={<Button onPress={() => navigate({ view: 'performance' })}>Show all apps</Button>}>
+        Its project was deleted.
       </EmptyNote>
     )
   }
   const kind = kindFor(project.platform, filters.kind)
   return (
     <>
-      <PageHeader title="Performance" description="How fast your apps are, how busy they are, and how often they fail" />
+      <PageHeader before={<BackLink />} title={project.name} description="How fast this app is, how busy it is, and how often it fails" />
       <div className="flex flex-wrap items-center gap-3">
         <ChoiceSelect
           label="App"
           className="w-56"
           value={String(project.id)}
           choices={projects.data.map(({ id, name }) => ({ value: String(id), label: name }))}
-          onChange={(id) => change({ projectId: Number(id), endpoint: null })}
+          onChange={(id) => navigate({ view: 'performance', id: Number(id) })}
         />
         <Choice<Range>
           label="Period"
           value={filters.range}
-          choices={{ HOUR: '1 hour', DAY: '24 hours', WEEK: '7 days' }}
+          choices={PERFORMANCE_RANGES}
           onChange={(range) => change({ range, moment: null })}
         />
       </div>
@@ -61,6 +63,10 @@ export default function PerformancePage({ filters, onFiltersChange }: Props) {
     </>
   )
 }
+
+const BackLink = () => (
+  <Button color="link-gray" iconLeading={ArrowLeft} onPress={() => navigate({ view: 'performance' })} className="self-start">All apps</Button>
+)
 
 const WAIT = 'Use the app and wait a few seconds. The graphs appear by themselves.'
 const OLD_REACT = 'Open or use the app and wait a few seconds. An app that was connected before needs the newest @tx-monitor/react package.'

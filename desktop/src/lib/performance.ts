@@ -8,8 +8,9 @@ export interface Moment {
   to: number
 }
 
-/** What the performance page shows. Kept while a request is open. */
+/** What the graphs of an app show. Kept while a request is open. */
 export interface PerformanceFilters {
+  /** The app that the endpoint and moment belong to. */
   projectId: number | null
   /** Which tab is open. An app that does not have it shows its first one. */
   kind: TrafficKind
@@ -27,6 +28,12 @@ export const DEFAULT_PERFORMANCE: PerformanceFilters = {
   moment: null,
   failedOnly: false,
 }
+
+/** The filters for one app. What was selected in another app does not exist here. */
+export const filtersFor = (filters: PerformanceFilters, projectId: number): PerformanceFilters =>
+  filters.projectId === projectId ? filters : { ...filters, projectId, endpoint: null, moment: null }
+
+export const PERFORMANCE_RANGES: Partial<Record<Range, string>> = { HOUR: '1 hour', DAY: '24 hours', WEEK: '7 days' }
 
 const TABS: Record<'browser' | 'server', Partial<Record<TrafficKind, string>>> = {
   browser: { PAGE: 'Page loads', CLIENT: 'Requests it sends' },
@@ -81,6 +88,9 @@ export const percent = (value: number) => `${trim(value, value < 10 ? 1 : 0)}%`
 export const score = (value: number) => value.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 export const rate = (value: number) => trim(value, value < 10 ? 1 : 0)
+
+/** Requests per second, which are often far below one. */
+export const perSecond = (value: number) => (value > 0 && value < 0.01 ? '<0.01' : trim(value, value < 100 ? 2 : 0))
 
 function trim(value: number, digits: number): string {
   return value.toLocaleString('en', { maximumFractionDigits: digits })

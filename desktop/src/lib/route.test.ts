@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { parseRoute, type Route, toHash } from './route'
 
-it.each<Route>([{ view: 'issues' }, { view: 'issue', id: 12 }, { view: 'performance' }, { view: 'dashboards' }, { view: 'alerts' }, { view: 'uptime' }, { view: 'traces' }, { view: 'ai' }, { view: 'logs' }, { view: 'trace', traceId: 'a1'.repeat(16) }, { view: 'projects', id: undefined }, { view: 'projects', id: 3 }, { view: 'settings' }])(
+it.each<Route>([{ view: 'issues' }, { view: 'issue', id: 12 }, { view: 'performance', id: undefined }, { view: 'performance', id: 3 }, { view: 'dashboards' }, { view: 'alerts' }, { view: 'uptime' }, { view: 'traces' }, { view: 'ai' }, { view: 'logs' }, { view: 'trace', traceId: 'a1'.repeat(16) }, { view: 'projects', id: undefined }, { view: 'projects', id: 3 }, { view: 'settings' }])(
   'round-trips %o',
   (route) => expect(parseRoute(toHash(route))).toEqual(route),
 )

@@ -1,3 +1,4 @@
+import type { AppPerformance } from './app-list'
 import { type IssueFilters, toQuery } from './issue-query'
 import { request } from './native'
 import type { Range } from './performance'
@@ -39,6 +40,8 @@ export const api = {
     request<EventSummary[]>('GET', `/issues/${issueId}/events?limit=${EVENTS_PER_LOAD}${before ? `&before=${before}` : ''}`),
   event: (id: number) => request<EventDetail>('GET', `/events/${id}`),
   related: (id: number) => request<EventSummary[]>('GET', `/events/${id}/related`),
+  apps: (range: Range) => request<AppPerformance[]>('GET', `/performance/apps?range=${range}`),
+
   performance: (projectId: number, kind: TrafficKind, range: Range) =>
     request<Performance>('GET', `/performance?projectId=${projectId}&kind=${kind}&range=${range}`),
   /** The query comes from requestQuery. */

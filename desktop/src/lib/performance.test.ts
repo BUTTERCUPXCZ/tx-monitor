@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { kindFor, score, DEFAULT_PERFORMANCE, duration, evenTicks, percent, requestQuery, share } from './performance'
+import { filtersFor, kindFor, score, DEFAULT_PERFORMANCE, duration, evenTicks, percent, requestQuery, share } from './performance'
 
 it('writes times shortly', () => {
   expect([0, 0.04, 0.44, 85.4, 1_250, 90_000].map(duration)).toEqual(['0 ms', '<0.1 ms', '0.4 ms', '85 ms', '1.25 s', '1.5 min'])
@@ -29,6 +29,12 @@ it('asks for the whole period without a moment', () => {
   const query = new URLSearchParams(requestQuery(DEFAULT_PERFORMANCE, 3, 'PAGE', 3_600_000))
   expect(query.get('from')).toBe('1970-01-01T00:00:00.000Z')
   expect(query.has('endpoint')).toBe(false)
+})
+
+it('forgets what was selected in another app', () => {
+  const filters = { ...DEFAULT_PERFORMANCE, projectId: 3, endpoint: 'GET /a', range: 'DAY' as const }
+  expect(filtersFor(filters, 3)).toBe(filters)
+  expect(filtersFor(filters, 4)).toMatchObject({ projectId: 4, endpoint: null, range: 'DAY' })
 })
 
 it('opens a tab that the app has', () => {

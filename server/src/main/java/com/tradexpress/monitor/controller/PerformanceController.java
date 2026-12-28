@@ -1,5 +1,6 @@
 package com.tradexpress.monitor.controller;
 
+import com.tradexpress.monitor.dto.AppPerformance;
 import com.tradexpress.monitor.dto.PerformanceView;
 import com.tradexpress.monitor.dto.RequestFilter;
 import com.tradexpress.monitor.dto.RequestView;
@@ -34,6 +35,11 @@ public class PerformanceController {
   public PerformanceView overview(
       @RequestParam long projectId, @RequestParam TrafficKind kind, @RequestParam TimeRange range) {
     return performance.overview(projectId, kind, range);
+  }
+
+  @GetMapping("/performance/apps")
+  public List<AppPerformance> apps(@RequestParam TimeRange range) {
+    return performance.apps(range);
   }
 
   @GetMapping("/performance/requests")

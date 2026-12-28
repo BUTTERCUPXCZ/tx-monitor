@@ -33,7 +33,10 @@ import tools.jackson.databind.JsonNode;
       "tx-monitor.bootstrap[3].key=txm_0000000000000000000000000000000d",
       "tx-monitor.bootstrap[4].name=Calls",
       "tx-monitor.bootstrap[4].platform=SPRING_BOOT",
-      "tx-monitor.bootstrap[4].key=txm_0000000000000000000000000000000e"
+      "tx-monitor.bootstrap[4].key=txm_0000000000000000000000000000000e",
+      "tx-monitor.bootstrap[5].name=Quiet",
+      "tx-monitor.bootstrap[5].platform=REACT",
+      "tx-monitor.bootstrap[5].key=txm_0000000000000000000000000000000f"
     })
 class TelemetryFlowTest extends TelemetryTestBase {
   @Test
@@ -65,6 +68,18 @@ class TelemetryFlowTest extends TelemetryTestBase {
     // 90 fast answers count fully; 10 failures and one of 2 seconds count 0 and a half.
     assertThat(view.get("total").get("apdex").asDouble()).isCloseTo(90.5 / 101, within(0.001));
 
+    JsonNode orders = app("Orders");
+    assertThat(orders.get("kind").asString()).isEqualTo("SERVER");
+    assertThat(orders.get("count").asInt()).isEqualTo(101);
+    assertThat(orders.get("failed").asInt()).isEqualTo(10);
+    assertThat(orders.get("perSecond").asDouble()).isCloseTo(101 / 3570.0, within(0.001));
+    assertThat(orders.get("slowestMs")).isEqualTo(view.get("total").get("slowestMs"));
+    assertThat(orders.get("apdex")).isEqualTo(view.get("total").get("apdex"));
+    JsonNode quiet = app("Quiet");
+    assertThat(quiet.get("kind").asString()).isEqualTo("PAGE");
+    assertThat(quiet.get("count").asInt()).isZero();
+    assertThat(quiet.get("slowestMs").isNull()).isTrue();
+
     String period =
         "&kind=SERVER&from=" + Instant.now().minusSeconds(3600) + "&to=" + Instant.now();
     JsonNode slowest = get("/performance/requests?projectId=" + project("Orders") + period);
@@ -84,6 +99,15 @@ class TelemetryFlowTest extends TelemetryTestBase {
     assertThat(get(traces + "&q=SLOW")).hasSize(1);
     assertThat(get(traces + "&q=" + slow)).hasSize(1);
     assertThat(get(traces + "&q=%27%5C")).isEmpty();
+  }
+
+  private JsonNode app(String name) {
+    for (JsonNode app : get("/performance/apps?range=HOUR")) {
+      if (app.get("name").asString().equals(name)) {
+        return app;
+      }
+    }
+    throw new AssertionError("Not in the list: " + name);
   }
 
   @Test

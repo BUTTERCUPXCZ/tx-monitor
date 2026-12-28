@@ -142,6 +142,9 @@ unless notifications are off. While ClickHouse is stopped nothing is checked, an
 The layout follows SigNoz with the TX Navigator colours and nearly square corners. Database calls are
 `CLIENT` spans with a `db.system.name`; every other `CLIENT` span is a call to another service.
 
+The performance page starts with a list of all apps, like the services page of SigNoz: one row per
+project, measured by the requests it answered, or by page loads for a React app. A row opens the graphs.
+
 Apdex is (good + acceptable / 2) / all. Good is up to 500 ms, or 2 seconds for page loads; acceptable
 is up to four times that; a failure counts as 0.
 

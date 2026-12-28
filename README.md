@@ -65,6 +65,7 @@ Every `/api/v1` address needs the header `Authorization: Bearer <TXM_ACCESS_TOKE
 | `PATCH /issues` | Mark as fixed, ignore or reopen: `{"ids":[1],"status":"RESOLVED"}` |
 | `GET /issues/{id}`, `GET /issues/{id}/events` | One issue and its errors |
 | `GET /events/{id}`, `GET /events/{id}/related` | One error with its stack trace, and errors of the same trace |
+| `GET /performance/apps?range=` | Every app with its slowest time, failures, requests per second and Apdex |
 | `GET /performance?projectId=&kind=&range=` | Numbers for the graphs; `kind` is `PAGE`, `SERVER`, `CLIENT`, `DATABASE` or `EXTERNAL`, `range` is `HOUR`, `DAY`, `WEEK` or `MONTH` |
 | `GET /performance/requests` | The 50 slowest requests; filters `projectId`, `kind`, `from`, `to`, `endpoint`, `failedOnly` |
 | `GET /traces?range=` | Searches requests, 50 at a time; filters `projectId`, `q`, `failedOnly`, `minMs`, `slowestFirst`, `offset` |

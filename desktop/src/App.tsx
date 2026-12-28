@@ -24,12 +24,13 @@ import { DEFAULT_DASHBOARD } from '@/lib/dashboard'
 import { DEFAULT_FILTERS } from '@/lib/issue-query'
 import { DEFAULT_LOG_FILTERS } from '@/lib/log-query'
 import { getConnection } from '@/lib/native'
-import { DEFAULT_PERFORMANCE, type Range } from '@/lib/performance'
+import { DEFAULT_PERFORMANCE, filtersFor, type Range } from '@/lib/performance'
 import { toHash } from '@/lib/route'
 import { DEFAULT_TRACE_FILTERS } from '@/lib/trace-query'
 
 /** The graph library is large and only these pages need it. */
 const AiPage = lazy(() => import('@/features/ai/AiPage'))
+const AppsPage = lazy(() => import('@/features/performance/AppsPage'))
 const DashboardsPage = lazy(() => import('@/features/dashboards/DashboardsPage'))
 const PerformancePage = lazy(() => import('@/features/performance/PerformancePage'))
 const UptimePage = lazy(() => import('@/features/uptime/UptimePage'))
@@ -99,7 +100,8 @@ function Workspace({ live, dark, onToggleTheme }: { live: boolean; dark: boolean
             {route.view === 'issues' && <IssuesPage filters={filters} onFiltersChange={setFilters} />}
             {route.view === 'issue' && <IssueDetailPage key={route.id} id={route.id} />}
             <Suspense fallback={<Loading>Loading the graphs…</Loading>}>
-              {route.view === 'performance' && <PerformancePage filters={performance} onFiltersChange={setPerformance} />}
+              {route.view === 'performance' && route.id === undefined && <AppsPage range={performance.range} onRangeChange={(range) => setPerformance({ ...performance, range, moment: null })} />}
+              {route.view === 'performance' && route.id !== undefined && <PerformancePage projectId={route.id} filters={filtersFor(performance, route.id)} onFiltersChange={setPerformance} />}
               {route.view === 'dashboards' && <DashboardsPage choice={dashboard} onChoiceChange={setDashboard} />}
               {route.view === 'ai' && <AiPage choice={ai} onChoiceChange={setAi} />}
               {route.view === 'uptime' && <UptimePage range={uptimeRange} onRangeChange={setUptimeRange} />}

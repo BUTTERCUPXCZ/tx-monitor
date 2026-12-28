@@ -20,7 +20,7 @@ public class SpanRepository {
   private static final String SELECTED =
       """
        FROM spans FINAL
-      WHERE %s AND project_id = {project:UInt64} AND kind = {kind:String}
+      WHERE %s AND %s AND kind = {kind:String}
         AND started_at >= {from:DateTime64(6, 'UTC')} AND started_at < {to:DateTime64(6, 'UTC')}
       """;
 
@@ -37,6 +37,8 @@ public class SpanRepository {
 
   /** A page loads many files, so it may take longer than one request. */
   private static final long PAGE_GOAL_MS = 2_000;
+
+  private static final long ALL_PROJECTS = 0;
 
   private static final String IS_DATABASE = "attributes['db.system.name'] != ''";
 
@@ -72,6 +74,7 @@ public class SpanRepository {
 
     private String selected() {
       return SELECTED.formatted(
+          projectId == ALL_PROJECTS ? "true" : "project_id = {project:UInt64}",
           switch (kind) {
             case PAGE, SERVER, CLIENT -> "true";
             case DATABASE -> IS_DATABASE;
@@ -122,6 +125,18 @@ public class SpanRepository {
             selection.parameters(),
             Numbers.class)
         .getFirst();
+  }
+
+  /** The key is the project ID. Projects without spans are left out. */
+  public List<Numbers> perProject(TrafficKind kind, Instant from, Instant to) {
+    var selection = new Selection(ALL_PROJECTS, kind, from, to);
+    return clickHouse.query(
+        "SELECT toString(project_id) AS key,"
+            + NUMBERS
+            + selection.selected()
+            + " GROUP BY project_id",
+        selection.parameters(),
+        Numbers.class);
   }
 
   /** The key is the start of each step in Unix seconds. Steps without spans are left out. */

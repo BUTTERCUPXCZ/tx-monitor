@@ -1,5 +1,6 @@
 package com.tradexpress.monitor.service;
 
+import com.tradexpress.monitor.dto.AppPerformance;
 import com.tradexpress.monitor.dto.PerformanceView;
 import com.tradexpress.monitor.dto.PerformanceView.Endpoint;
 import com.tradexpress.monitor.dto.PerformanceView.Point;
@@ -14,6 +15,7 @@ import com.tradexpress.monitor.dto.TraceView;
 import com.tradexpress.monitor.dto.TraceView.Step;
 import com.tradexpress.monitor.dto.TrafficKind;
 import com.tradexpress.monitor.exception.NotFoundException;
+import com.tradexpress.monitor.model.Platform;
 import com.tradexpress.monitor.model.Project;
 import com.tradexpress.monitor.repository.EventRepository;
 import com.tradexpress.monitor.repository.ProjectRepository;
@@ -24,6 +26,7 @@ import com.tradexpress.monitor.repository.TraceRepository;
 import com.tradexpress.monitor.repository.TraceRepository.Contents;
 import com.tradexpress.monitor.repository.TraceRepository.Found;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -62,6 +65,31 @@ public class PerformanceService {
     this.events = events;
     this.projects = projects;
     this.clock = clock;
+  }
+
+  /** Every app with its main numbers, also those without requests in the period. */
+  public List<AppPerformance> apps(TimeRange range) {
+    Instant now = clock.instant();
+    Instant start = range.start(now);
+    Instant end = start.plus(range.step().multipliedBy(range.steps()));
+    double seconds = Duration.between(start, now).toSeconds();
+    Map<TrafficKind, Map<Long, Numbers>> found =
+        Stream.of(TrafficKind.PAGE, TrafficKind.SERVER)
+            .collect(
+                Collectors.toMap(
+                    Function.identity(),
+                    kind ->
+                        spans.perProject(kind, start, end).stream()
+                            .collect(
+                                Collectors.toMap(
+                                    numbers -> Long.valueOf(numbers.key()), Function.identity()))));
+    return projects.findAll().stream()
+        .map(project -> {
+          TrafficKind kind =
+              project.getPlatform() == Platform.REACT ? TrafficKind.PAGE : TrafficKind.SERVER;
+          return app(project, kind, found.get(kind).get(project.getId()), seconds);
+        })
+        .toList();
   }
 
   public PerformanceView overview(long projectId, TrafficKind kind, TimeRange range) {
@@ -144,6 +172,21 @@ public class PerformanceService {
   private Map<Long, String> names(Stream<Long> projectIds) {
     return projects.findAllById(projectIds.collect(Collectors.toSet())).stream()
         .collect(Collectors.toMap(Project::getId, Project::getName));
+  }
+
+  private static AppPerformance app(
+      Project project, TrafficKind kind, Numbers numbers, double seconds) {
+    boolean quiet = numbers == null;
+    return new AppPerformance(
+        project.getId(),
+        project.getName(),
+        project.getPlatform(),
+        kind,
+        quiet ? 0 : numbers.count(),
+        quiet ? 0 : numbers.failed(),
+        quiet ? 0 : numbers.count() / seconds,
+        quiet ? null : numbers.slowestMs(),
+        quiet ? null : numbers.apdex());
   }
 
   private static TraceSummary summary(Found trace, Contents contents, Map<Long, String> names) {
