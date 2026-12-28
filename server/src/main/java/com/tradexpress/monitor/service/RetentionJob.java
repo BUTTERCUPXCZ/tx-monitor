@@ -1,6 +1,7 @@
 package com.tradexpress.monitor.service;
 
 import com.tradexpress.monitor.config.MonitorProperties;
+import com.tradexpress.monitor.repository.AccountRepository;
 import com.tradexpress.monitor.repository.AlertRepository;
 import com.tradexpress.monitor.repository.EventRepository;
 import com.tradexpress.monitor.repository.UptimeRepository;
@@ -15,8 +16,8 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * Deletes old events, alerts and uptime results. Issues and their counts stay. It runs shortly
- * after each start and then daily, because a laptop is often off at a fixed hour.
+ * Deletes old events, alerts, uptime results and sign-ins. Issues and their counts stay. It runs
+ * shortly after each start and then daily, because a laptop is often off at a fixed hour.
  */
 @Component
 @Profile("worker")
@@ -27,6 +28,7 @@ public class RetentionJob {
   private final EventRepository events;
   private final AlertRepository alerts;
   private final UptimeRepository uptime;
+  private final AccountRepository accounts;
   private final Duration retention;
   private final Clock clock;
 
@@ -34,11 +36,13 @@ public class RetentionJob {
       EventRepository events,
       AlertRepository alerts,
       UptimeRepository uptime,
+      AccountRepository accounts,
       MonitorProperties properties,
       Clock clock) {
     this.events = events;
     this.alerts = alerts;
     this.uptime = uptime;
+    this.accounts = accounts;
     this.retention = Duration.ofDays(properties.retentionDays());
     this.clock = clock;
   }
@@ -48,6 +52,7 @@ public class RetentionJob {
     Instant limit = clock.instant().minus(retention);
     alerts.deleteEndedBefore(limit);
     uptime.deleteResultsBefore(limit);
+    accounts.deleteExpiredSignIns();
     long total = 0;
     int deleted;
     do {

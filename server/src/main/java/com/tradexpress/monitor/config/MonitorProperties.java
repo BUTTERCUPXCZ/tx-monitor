@@ -17,7 +17,7 @@ import org.springframework.validation.annotation.Validated;
  * Settings under {@code tx-monitor}.
  *
  * @param uptimeInterval the time between two checks of one address
- * @param accessToken the first access token of the desktop app, stored as a hash
+ * @param accessToken creates the admin account and resets a forgotten password; stored as a hash
  * @param bootstrap projects created at API startup when they do not exist yet
  */
 @Validated

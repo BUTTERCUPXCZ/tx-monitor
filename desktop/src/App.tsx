@@ -6,8 +6,9 @@ import { PageGuard } from '@/components/app/PageGuard'
 import { Sidebar } from '@/components/app/Sidebar'
 import { TitleBar } from '@/components/app/TitleBar'
 import { IconButton } from '@/components/base/buttons/icon-button'
+import { CreateAdminPage } from '@/features/account/CreateAdminPage'
+import { SignInPage } from '@/features/account/SignInPage'
 import { AlertsPage } from '@/features/alerts/AlertsPage'
-import { ConnectPage } from '@/features/connect/ConnectPage'
 import { IssueDetailPage } from '@/features/issue-detail/IssueDetailPage'
 import { IssuesPage } from '@/features/issues/IssuesPage'
 import { LogsPage } from '@/features/logs/LogsPage'
@@ -19,7 +20,9 @@ import { useDarkMode } from '@/hooks/use-dark-mode'
 import { useIsMobile } from '@/hooks/use-is-mobile'
 import { useLive } from '@/hooks/use-live'
 import { useRoute } from '@/hooks/use-route'
+import { isSignedOut } from '@/lib/account'
 import { DEFAULT_AI } from '@/lib/ai'
+import { api } from '@/lib/api'
 import { DEFAULT_DASHBOARD } from '@/lib/dashboard'
 import { DEFAULT_FILTERS } from '@/lib/issue-query'
 import { DEFAULT_LOG_FILTERS } from '@/lib/log-query'
@@ -48,6 +51,7 @@ function Content() {
   const [dark, setDark] = useDarkMode()
   const live = useLive()
   const connection = useQuery({ queryKey: ['connection'], queryFn: getConnection })
+  const account = useQuery({ queryKey: ['account'], queryFn: api.account, enabled: connection.data?.hasToken === true })
 
   if (connection.isPending) return <Loading>Opening TX Monitor…</Loading>
   if (connection.isError) {
@@ -57,7 +61,10 @@ function Content() {
       </main>
     )
   }
-  if (!connection.data.hasToken) return <ConnectPage />
+  if (!connection.data.hasToken || isSignedOut(account.error)) return <SignInPage />
+  if (account.isPending) return <Loading>Opening TX Monitor…</Loading>
+  if (account.data?.needsAdmin) return <CreateAdminPage hasToken />
+  // Without an answer the pages still open. They say that the server is off, and Settings can change its address.
   return <Workspace live={live} dark={dark} onToggleTheme={() => setDark(!dark)} />
 }
 

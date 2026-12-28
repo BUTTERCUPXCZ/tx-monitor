@@ -48,8 +48,9 @@ pnpm tauri build --no-bundle                    # once, and after changes
 src-tauri/target/release/tx-monitor-desktop     # start
 ```
 
-On the first start, paste the line `TXM_ACCESS_TOKEN=…` from `.env`. The app keeps
-it in the system keychain. Closing the window keeps the app in the tray; quit from the tray menu.
+On the first start, create the admin account. The app asks for the line `TXM_ACCESS_TOKEN=…` from `.env`
+as proof that the server is yours, and for a forgotten password it does so again. The sign-in lasts 30 days and
+is kept in the system keychain. Closing the window keeps the app in the tray; quit from the tray menu.
 While changing the app, use `pnpm tauri dev` instead.
 
 The theme and shared components are copies from TX Navigator (table: TX Academe, tabs: TX LogiNet).
@@ -57,10 +58,15 @@ Later theme changes there must be copied across.
 
 ## Desktop API
 
-Every `/api/v1` address needs the header `Authorization: Bearer <TXM_ACCESS_TOKEN from .env>`.
+Every `/api/v1` address needs the header `Authorization: Bearer <token>`. `POST /account/sign-in` answers
+with a token. Until the admin account exists, `TXM_ACCESS_TOKEN` from `.env` also works; afterwards it can only
+reset the password.
 
 | Address | Purpose |
 |---|---|
+| `GET/POST /account/setup` | Whether the admin account is missing, and creates it; needs no sign-in |
+| `POST /account/sign-in`, `POST /account/reset-password` | Answer with a token; need no sign-in |
+| `GET /account`, `POST /account/password`, `POST /account/sign-out` | Who is signed in, a new password, and the end of this sign-in |
 | `GET /issues` | List; filters `projectId`, `status`, `level`, `side`, `environment`, `release`, `q`; also `sort`, `page`, `size` |
 | `PATCH /issues` | Mark as fixed, ignore or reopen: `{"ids":[1],"status":"RESOLVED"}` |
 | `GET /issues/{id}`, `GET /issues/{id}/events` | One issue and its errors |

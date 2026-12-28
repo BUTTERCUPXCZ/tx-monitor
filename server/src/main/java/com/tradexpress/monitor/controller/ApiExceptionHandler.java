@@ -1,5 +1,6 @@
 package com.tradexpress.monitor.controller;
 
+import com.tradexpress.monitor.exception.AccountException;
 import com.tradexpress.monitor.exception.NotFoundException;
 import com.tradexpress.monitor.exception.TelemetryException;
 import org.slf4j.Logger;
@@ -14,6 +15,7 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 /** Answers with the standard problem format. Database texts are never sent to the client. */
 @RestControllerAdvice(
     assignableTypes = {
+      AccountController.class,
       AiController.class,
       AlertController.class,
       DashboardController.class,
@@ -30,6 +32,11 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
   @ExceptionHandler
   ProblemDetail notFound(NotFoundException e) {
     return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
+  }
+
+  @ExceptionHandler
+  ProblemDetail refused(AccountException e) {
+    return ProblemDetail.forStatusAndDetail(e.status(), e.getMessage());
   }
 
   @ExceptionHandler

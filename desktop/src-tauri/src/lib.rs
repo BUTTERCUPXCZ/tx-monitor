@@ -1,4 +1,4 @@
-//! The native side of TX Monitor. It holds the access token and talks to the API, so the web page
+//! The native side of TX Monitor. It holds the sign-in token and talks to the API, so the web page
 //! never sees the token.
 
 mod api;
@@ -47,8 +47,11 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::api_request,
             commands::get_connection,
-            commands::save_token,
-            commands::forget_token,
+            commands::needs_admin,
+            commands::create_admin,
+            commands::sign_in,
+            commands::reset_password,
+            commands::sign_out,
             commands::get_settings,
             commands::save_settings,
         ])

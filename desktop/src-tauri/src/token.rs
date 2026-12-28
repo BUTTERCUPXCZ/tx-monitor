@@ -1,4 +1,4 @@
-//! The access token, kept in the system keychain.
+//! The token of the current sign-in, kept in the system keychain.
 
 use std::sync::Mutex;
 
@@ -36,12 +36,6 @@ impl TokenStore {
     }
 }
 
-pub fn is_well_formed(token: &str) -> bool {
-    token.strip_prefix("txt_").is_some_and(|rest| {
-        rest.len() == 64 && rest.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
-    })
-}
-
 fn read() -> Result<Option<String>, String> {
     // Development builds may take the token from the environment, for automated checks.
     #[cfg(debug_assertions)]
@@ -65,7 +59,7 @@ fn describe(error: keyring::Error) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{TokenStore, is_well_formed, read};
+    use super::{TokenStore, read};
 
     /// Changes the real keychain, so it only runs when asked for in a separate session.
     #[test]
@@ -78,13 +72,5 @@ mod tests {
         store.forget().unwrap();
         assert_eq!(read().unwrap(), None);
         store.forget().unwrap();
-    }
-
-    #[test]
-    fn checks_the_token_format() {
-        assert!(is_well_formed(&format!("txt_{}", "0a".repeat(32))));
-        assert!(!is_well_formed("txt_short"));
-        assert!(!is_well_formed(&format!("txm_{}", "0a".repeat(32))));
-        assert!(!is_well_formed(&format!("txt_{}", "0G".repeat(32))));
     }
 }

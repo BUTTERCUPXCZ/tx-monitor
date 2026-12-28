@@ -14,20 +14,29 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
-/** Everything needs an access token, except health and ingest, which checks project keys itself. */
+/**
+ * Everything is for the admin, except health, signing in, and ingest, which checks project keys
+ * itself.
+ */
 @Configuration
 public class SecurityConfig {
   @Bean
-  SecurityFilterChain security(HttpSecurity http, AccessTokenService tokens) {
+  SecurityFilterChain security(HttpSecurity http, AccountService accounts) {
     return http.authorizeHttpRequests(requests ->
             requests
                 .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR)
                 .permitAll()
                 .requestMatchers("/health/**", "/v1/logs", "/v1/traces", "/v1/metrics")
                 .permitAll()
+                .requestMatchers(
+                    "/api/v1/account/setup",
+                    "/api/v1/account/sign-in",
+                    "/api/v1/account/reset-password")
+                .permitAll()
                 .anyRequest()
-                .authenticated())
-        .addFilterBefore(new AccessTokenFilter(tokens), UsernamePasswordAuthenticationFilter.class)
+                .hasRole("ADMIN"))
+        .addFilterBefore(
+            new AccessTokenFilter(accounts), UsernamePasswordAuthenticationFilter.class)
         .exceptionHandling(errors ->
             errors.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
         // No cookies are used, so there is no session to protect against forged requests.
@@ -38,11 +47,13 @@ public class SecurityConfig {
         .build();
   }
 
-  /** There are no users with passwords; this stops Spring from creating a default one. */
+  /**
+   * Passwords are checked in {@link AccountService}; this stops Spring from creating a default one.
+   */
   @Bean
   UserDetailsService noUsers() {
     return name -> {
-      throw new UsernameNotFoundException("Users are not supported");
+      throw new UsernameNotFoundException("Not used");
     };
   }
 }

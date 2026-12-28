@@ -33,7 +33,14 @@ export const request = <T>(method: 'GET' | 'POST' | 'PATCH' | 'DELETE', path: st
   call<T>('api_request', { method, path, body: body ?? null })
 
 export const getConnection = () => call<Connection>('get_connection')
-export const saveToken = (token: string) => call<null>('save_token', { token })
-export const forgetToken = () => call<null>('forget_token')
+/** Signing in happens on the native side, which keeps the token away from this page. */
+export const needsAdmin = () => call<boolean>('needs_admin')
+/** Without an access token, the one that this computer already has is used. */
+export const createAdmin = (accessToken: string | null, name: string, email: string, password: string) =>
+  call<null>('create_admin', { accessToken, name, email, password })
+export const signIn = (email: string, password: string) => call<null>('sign_in', { email, password })
+export const resetPassword = (accessToken: string, email: string, password: string) =>
+  call<null>('reset_password', { accessToken, email, password })
+export const signOut = () => call<null>('sign_out')
 export const getSettings = () => call<Settings>('get_settings')
 export const saveSettings = (settings: Settings) => call<Settings>('save_settings', { settings })

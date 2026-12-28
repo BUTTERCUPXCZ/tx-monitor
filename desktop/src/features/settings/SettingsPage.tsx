@@ -8,8 +8,9 @@ import { Button } from '@/components/base/buttons/button'
 import { Checkbox } from '@/components/base/checkbox/checkbox'
 import { api } from '@/lib/api'
 import { formatCount } from '@/lib/format'
-import { forgetToken, getSettings, saveSettings } from '@/lib/native'
+import { getSettings, saveSettings } from '@/lib/native'
 import type { Settings } from '@/lib/types'
+import { AccountCard } from './AccountCard'
 
 export function SettingsPage() {
   const settings = useQuery({ queryKey: ['settings'], queryFn: getSettings })
@@ -35,6 +36,7 @@ function SettingsForm({ settings }: { settings: Settings }) {
     <>
       {save.error && <ErrorNote error={save.error} />}
       <div className="grid gap-4 @4xl:grid-cols-2">
+        <AccountCard />
         <Card title="Window and notifications">
           <div className="flex flex-col gap-4 px-5 pb-5">
             <Checkbox
@@ -58,7 +60,6 @@ function SettingsForm({ settings }: { settings: Settings }) {
           </form>
         </Card>
         <ServerHealth />
-        <SignOut />
       </div>
     </>
   )
@@ -77,16 +78,6 @@ function ServerHealth() {
           </p>
         )}
       </div>
-    </Card>
-  )
-}
-
-function SignOut() {
-  const client = useQueryClient()
-  const forget = useMutation({ mutationFn: forgetToken, onSuccess: () => client.resetQueries() })
-  return (
-    <Card title="Access token" description="Stored in your system keychain." actions={<Button color="secondary" isLoading={forget.isPending} onPress={() => forget.mutate()}>Remove token</Button>}>
-      <div className="px-5 pb-1">{forget.error && <ErrorNote error={forget.error} />}</div>
     </Card>
   )
 }

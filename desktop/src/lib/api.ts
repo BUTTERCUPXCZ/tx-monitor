@@ -1,3 +1,4 @@
+import type { Account } from './account'
 import type { AppPerformance } from './app-list'
 import { type IssueFilters, toQuery } from './issue-query'
 import { request } from './native'
@@ -32,6 +33,8 @@ import type {
 export const EVENTS_PER_LOAD = 50
 
 export const api = {
+  account: () => request<Account>('GET', '/account'),
+  changePassword: (currentPassword: string, newPassword: string) => request<null>('POST', '/account/password', { currentPassword, newPassword }),
   issues: (filters: IssueFilters) => request<Page<Issue>>('GET', `/issues?${toQuery(filters)}`),
   countIssues: async (filters: IssueFilters) => (await request<Page<Issue>>('GET', `/issues?${toQuery({ ...filters, page: 0 }, 1)}`)).total,
   issue: (id: number) => request<Issue>('GET', `/issues/${id}`),

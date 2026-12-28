@@ -42,7 +42,7 @@ impl ApiClient {
     pub async fn call(
         &self,
         server: &str,
-        token: &str,
+        token: Option<&str>,
         method: &str,
         path: &str,
         body: Option<Value>,
@@ -57,8 +57,10 @@ impl ApiClient {
         let mut request = self
             .0
             .request(method, address(server, path)?)
-            .bearer_auth(token)
             .timeout(ANSWER_TIMEOUT);
+        if let Some(token) = token {
+            request = request.bearer_auth(token);
+        }
         if let Some(body) = body {
             request = request.json(&body);
         }
@@ -109,10 +111,10 @@ async fn failure(answer: Response) -> ApiError {
         .await
         .ok()
         .and_then(|body| body.get("detail").and_then(Value::as_str).map(str::to_string));
-    let message = match status {
-        StatusCode::UNAUTHORIZED => "The access token is not accepted".to_string(),
-        _ => detail.unwrap_or_else(|| format!("The server answered with status {status}")),
-    };
+    let message = detail.unwrap_or_else(|| match status {
+        StatusCode::UNAUTHORIZED => "Please sign in again".to_string(),
+        _ => format!("The server answered with status {status}"),
+    });
     ApiError::new(status.as_u16(), message)
 }
 

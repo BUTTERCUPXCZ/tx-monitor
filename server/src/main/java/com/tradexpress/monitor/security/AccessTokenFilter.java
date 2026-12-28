@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.util.List;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -16,10 +17,10 @@ import org.springframework.web.filter.OncePerRequestFilter;
 class AccessTokenFilter extends OncePerRequestFilter {
   private static final String PREFIX = "Bearer ";
 
-  private final AccessTokenService tokens;
+  private final AccountService accounts;
 
-  AccessTokenFilter(AccessTokenService tokens) {
-    this.tokens = tokens;
+  AccessTokenFilter(AccountService accounts) {
+    this.accounts = accounts;
   }
 
   @Override
@@ -27,14 +28,17 @@ class AccessTokenFilter extends OncePerRequestFilter {
       HttpServletRequest request, HttpServletResponse response, FilterChain chain)
       throws ServletException, IOException {
     String header = request.getHeader(HttpHeaders.AUTHORIZATION);
-    if (header != null
-        && header.startsWith(PREFIX)
-        && tokens.isValid(header.substring(PREFIX.length()))) {
-      SecurityContext context = SecurityContextHolder.createEmptyContext();
-      context.setAuthentication(
-          UsernamePasswordAuthenticationToken.authenticated("desktop", null, List.of()));
-      SecurityContextHolder.setContext(context);
+    if (header != null && header.startsWith(PREFIX)) {
+      accounts.find(header.substring(PREFIX.length())).ifPresent(AccessTokenFilter::signIn);
     }
     chain.doFilter(request, response);
+  }
+
+  private static void signIn(SignedIn person) {
+    var role = new SimpleGrantedAuthority("ROLE_" + person.role());
+    SecurityContext context = SecurityContextHolder.createEmptyContext();
+    context.setAuthentication(
+        UsernamePasswordAuthenticationToken.authenticated(person, null, List.of(role)));
+    SecurityContextHolder.setContext(context);
   }
 }

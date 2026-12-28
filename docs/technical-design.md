@@ -13,7 +13,7 @@ Version 3 adds stored traces, logs and metrics, dashboards and alerts; see their
 ```text
 React / Spring Boot / FastAPI --OTLP over HTTP + project key--> API --> Kafka --> Worker --> PostgreSQL
                                         traces, logs, metrics --> Kafka --> Worker --> ClickHouse
-Desktop app <--HTTP + live updates + access token-- API <-- Kafka (issues.changed)
+Desktop app <--HTTP + live updates + sign-in token-- API <-- Kafka (issues.changed)
 ```
 The API and worker are one Java codebase and image, started with the Spring profile `api`,
 `worker` or `telemetry`. Layers: controller, service, repository, model, dto, exception, messaging, config and
@@ -59,7 +59,8 @@ Amounts are hidden when they have a currency, follow a word such as "total", or 
 two decimals. A smaller bare number such as 8528.52 stays, because tariff codes look the same.
 
 ## Database
-`projects`, `project_keys`, `events`, `issues`, `outbox` and `access_tokens`, managed by Flyway. Events
+`projects`, `project_keys`, `events`, `issues`, `outbox`, `access_tokens`, `users` and
+`sign_ins`, managed by Flyway. Events
 are deleted after 30 days; issues and their counts stay.
 
 ## Grouping and issues
@@ -152,6 +153,17 @@ The trace search lists the first step of each request. A request that starts in 
 Monitor has no first step here, so it is found only after choosing one of the apps it reached. It
 offers up to 10,000 results.
 
+## Admin account
+
+There is one account, with the role `ADMIN`; the `role` column is there for more roles later. The access
+token from `.env` creates it and resets a forgotten password, and signs nobody in once the account exists.
+
+Passwords have 12 characters or more and are kept as BCrypt hashes, sign-in tokens as SHA-256 hashes. Five wrong
+passwords block the account for 15 minutes; each attempt is counted before the password is compared, so
+many at once do not help. A sign-in lasts 30 days. A new password ends all other sign-ins, but an open live
+connection stays until it closes. Only the sign-in, setup and reset addresses, health and ingest are open;
+`AccountFlowTest` calls every other address without a sign-in and expects a refusal.
+
 ## Uptime
 
 The worker asks each address for an answer every minute (`TX_MONITOR_UPTIME_INTERVAL`), waits at most
@@ -192,10 +204,10 @@ The checks led to fixes: large amounts without a currency are masked, a crashed 
 Not checked: a power failure, where Kafka can lose what the disk had not written yet.
 
 ## Desktop app
-Tauri and React with the TX Navigator theme and components. The access token stays in the system
+Tauri and React with the TX Navigator theme and components. The sign-in token stays in the system
 keychain. The React side passes it on once, when it is entered, and cannot read it back.
 
 ## Limits
-One Kafka broker, no accounts, localhost only. Before deployed apps send data: HTTPS, accounts, source
+One Kafka broker, one account, localhost only. Before deployed apps send data: HTTPS, source
 maps, backups, and three brokers or managed Kafka. OpenTelemetry's browser packages are experimental,
 so versions are pinned.
