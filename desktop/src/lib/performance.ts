@@ -1,6 +1,6 @@
 import type { Platform, TrafficKind } from './types'
 
-export type Range = 'HOUR' | 'DAY' | 'WEEK' | 'MONTH'
+export type Range = 'LIVE' | 'HOUR' | 'DAY' | 'WEEK' | 'MONTH'
 
 /** A period of the graphs that was selected, as Unix milliseconds. */
 export interface Moment {
@@ -35,6 +35,9 @@ export const filtersFor = (filters: PerformanceFilters, projectId: number): Perf
 
 export const PERFORMANCE_RANGES: Partial<Record<Range, string>> = { HOUR: '1 hour', DAY: '24 hours', WEEK: '7 days' }
 
+/** Live is for one app or dashboard, because its graphs reload every two seconds. */
+export const LIVE_CHOICE = { LIVE: 'Live' } as const
+
 const TABS: Record<'browser' | 'server', Partial<Record<TrafficKind, string>>> = {
   browser: { PAGE: 'Page loads', CLIENT: 'Requests it sends' },
   server: { SERVER: 'Overview', DATABASE: 'Database calls', EXTERNAL: 'Other services' },
@@ -47,9 +50,9 @@ export function kindFor(platform: Platform, wanted: TrafficKind): TrafficKind {
   return platform === 'REACT' ? 'PAGE' : 'SERVER'
 }
 
-const RANGE_MS: Record<Range, number> = { HOUR: 3_600_000, DAY: 86_400_000, WEEK: 604_800_000, MONTH: 2_592_000_000 }
+const RANGE_MS: Record<Range, number> = { LIVE: 120_000, HOUR: 3_600_000, DAY: 86_400_000, WEEK: 604_800_000, MONTH: 2_592_000_000 }
 
-export const RANGE_WORDS: Record<Range, string> = { HOUR: 'last hour', DAY: 'last 24 hours', WEEK: 'last 7 days', MONTH: 'last 30 days' }
+export const RANGE_WORDS: Record<Range, string> = { LIVE: 'last 2 minutes', HOUR: 'last hour', DAY: 'last 24 hours', WEEK: 'last 7 days', MONTH: 'last 30 days' }
 
 /** The period of the request list: the selected moment, or everything the graphs show. */
 export function requestQuery(filters: PerformanceFilters, projectId: number, kind: TrafficKind, now = Date.now()): string {
@@ -97,11 +100,22 @@ function trim(value: number, digits: number): string {
 }
 
 const hour = new Intl.DateTimeFormat('en', { hour: 'numeric', minute: '2-digit' })
+const second = new Intl.DateTimeFormat('en', { hour: 'numeric', minute: '2-digit', second: '2-digit' })
 const day = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric' })
 const dayAndHour = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 
 export const axisTime = (time: number, range: Range) => (range === 'WEEK' || range === 'MONTH' ? day : hour).format(time)
 
+/** Live graphs keep three fixed times and move behind them, so that nothing flickers. */
+export function liveTicks(times: number[]): { time: number; text: string }[] {
+  const texts = ['2 min ago', '1 min ago', 'Now']
+  return texts.flatMap((text, index) => {
+    const time = times[Math.round(((times.length - 1) * index) / 2)]
+    return time === undefined ? [] : [{ time, text }]
+  })
+}
+
 export function momentText({ from, to }: Moment, range: Range): string {
+  if (range === 'LIVE') return second.format(from)
   return `${(range === 'HOUR' ? hour : dayAndHour).format(from)} – ${hour.format(to)}`
 }

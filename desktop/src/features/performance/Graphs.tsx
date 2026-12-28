@@ -2,11 +2,11 @@ import { useState } from 'react'
 import { Card } from '@/components/app/Card'
 import { ChartLegend } from '@/components/application/charts/charts-base'
 import { Button } from '@/components/base/buttons/button'
-import { duration, type Moment, percent, type Range, rate, score } from '@/lib/performance'
+import { duration, type Moment, percent, type Range, score } from '@/lib/performance'
 import type { Performance } from '@/lib/types'
 import { cx } from '@/utils/cx'
 import { NumbersTable } from './NumbersTable'
-import { APDEX, FAILED, NO_REQUESTS, PER_MINUTE, TIMES } from './series'
+import { APDEX, FAILED, NO_REQUESTS, TIMES, trafficOf } from './series'
 import { TimeChart } from './TimeChart'
 
 interface Props {
@@ -33,6 +33,9 @@ export function Graphs({ data, range, things, canFail, moment, onSelect }: Props
       </Card>
     )
   }
+  const traffic = trafficOf(range)
+  const live = range === 'LIVE'
+  const trafficTitle = live ? things : `${things} per minute`
   const time = canFail ? 'Response time' : 'Load time'
   return (
     <div className="flex flex-col gap-2">
@@ -42,9 +45,9 @@ export function Graphs({ data, range, things, canFail, moment, onSelect }: Props
           <TimeChart {...shared} {...NO_REQUESTS} label={time} series={TIMES} shape="line" format={duration} atLeast={10} />
           <Legend items={TIMES} />
         </Card>
-        <Card title={`${things} per minute`} description="How busy the app is">
-          <TimeChart {...shared} {...NO_REQUESTS} label={`${things} per minute`} series={PER_MINUTE} shape="line" format={rate} atLeast={1} />
-          <Legend items={PER_MINUTE} />
+        <Card title={trafficTitle} description={live ? 'In every 2 seconds' : 'How busy the app is'}>
+          <TimeChart {...shared} {...NO_REQUESTS} {...traffic} label={trafficTitle} shape={live ? 'bar' : 'line'} />
+          <Legend items={traffic.series} />
         </Card>
         <Card title="Apdex" description={`1 is best: all worked within ${duration(data.goalMs)}`}>
           <TimeChart {...shared} {...NO_REQUESTS} label="Apdex" series={APDEX} shape="line" format={score} atLeast={1} />

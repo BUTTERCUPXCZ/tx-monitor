@@ -120,6 +120,8 @@ class TelemetryFlowTest extends TelemetryTestBase {
     awaitCount("Calls", 1);
     long project = project("Calls");
 
+    assertThat(get("/performance?kind=DATABASE&range=LIVE&projectId=" + project).get("points"))
+        .hasSize(60);
     JsonNode database = get("/performance?kind=DATABASE&range=HOUR&projectId=" + project);
     assertThat(database.get("total").get("count").asInt()).isEqualTo(1);
     assertThat(database.get("endpoints").get(0).get("endpoint").asString())

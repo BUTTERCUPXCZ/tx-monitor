@@ -16,6 +16,13 @@ class TimeRangeTest {
     assertThat(TimeRange.DAY.start(NOW)).isEqualTo("2026-12-27T06:15:00Z");
   }
 
+  @Test
+  void dividesByAtLeastAMinuteOrAWholeStep() {
+    assertThat(TimeRange.LIVE.passed(NOW, NOW)).isEqualTo(2);
+    assertThat(TimeRange.HOUR.passed(NOW, NOW)).isEqualTo(60);
+    assertThat(TimeRange.DAY.passed(NOW.minusSeconds(300), NOW)).isEqualTo(300);
+  }
+
   @ParameterizedTest
   @EnumSource
   void lastStepContainsNow(TimeRange range) {

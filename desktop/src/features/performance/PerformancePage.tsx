@@ -10,12 +10,12 @@ import { Button } from '@/components/base/buttons/button'
 import { navigate } from '@/hooks/use-route'
 import { api } from '@/lib/api'
 import { formatCount } from '@/lib/format'
-import { duration, kindFor, percent, PERFORMANCE_RANGES, type PerformanceFilters, type Range, RANGE_WORDS, score, share, tabsOf } from '@/lib/performance'
+import { duration, kindFor, LIVE_CHOICE, percent, PERFORMANCE_RANGES, type PerformanceFilters, type Range, RANGE_WORDS, score, share, tabsOf } from '@/lib/performance'
 import type { Performance, Project, TrafficKind } from '@/lib/types'
 import { cx } from '@/utils/cx'
 import { Graphs } from './Graphs'
 import { KeyOperations } from './KeyOperations'
-import { RELOAD_MS } from '@/lib/reload'
+import { reloadMs } from '@/lib/reload'
 import { RequestList } from './RequestList'
 
 interface Props {
@@ -54,7 +54,7 @@ export default function PerformancePage({ projectId, filters, onFiltersChange }:
         <Choice<Range>
           label="Period"
           value={filters.range}
-          choices={PERFORMANCE_RANGES}
+          choices={{ ...LIVE_CHOICE, ...PERFORMANCE_RANGES }}
           onChange={(range) => change({ range, moment: null })}
         />
       </div>
@@ -92,13 +92,14 @@ function Overview({ project, kind, filters, onChange }: OverviewProps) {
   const overview = useQuery({
     queryKey: ['performance', project.id, kind, range],
     queryFn: () => api.performance(project.id, kind, range),
-    refetchInterval: RELOAD_MS,
+    refetchInterval: reloadMs(range),
     placeholderData: keepPreviousData,
   })
   const problem = overview.isError && <ErrorNote error={overview.error} onRetry={() => void overview.refetch()} />
   if (overview.isPending) return <Loading>Loading the graphs…</Loading>
   if (!overview.data) return problem
-  if (overview.data.total.count === 0) {
+  // Live graphs stay open while they wait for the next request.
+  if (overview.data.total.count === 0 && range !== 'LIVE') {
     return (
       <>
         {problem}
@@ -123,11 +124,11 @@ function Overview({ project, kind, filters, onChange }: OverviewProps) {
 
 const Overall = ({ total, things, canFail }: { total: Performance['total']; things: string; canFail: boolean }) => (
   <Totals>
-    <Total name="Typical time">{duration(total.typicalMs)}</Total>
-    <Total name="Slow time">{duration(total.slowMs)}</Total>
-    <Total name="Slowest time">{duration(total.slowestMs)}</Total>
-    <Total name="Apdex">{score(total.apdex)}</Total>
+    <Total name="Typical time">{total.count ? duration(total.typicalMs) : '–'}</Total>
+    <Total name="Slow time">{total.count ? duration(total.slowMs) : '–'}</Total>
+    <Total name="Slowest time">{total.count ? duration(total.slowestMs) : '–'}</Total>
+    <Total name="Apdex">{total.count ? score(total.apdex) : '–'}</Total>
     <Total name={things}>{formatCount(total.count)}</Total>
-    {canFail && <Total name="Failed">{percent(share(total.failed, total.count))}</Total>}
+    {canFail && <Total name="Failed">{total.count ? percent(share(total.failed, total.count)) : '–'}</Total>}
   </Totals>
 )

@@ -10,7 +10,7 @@ import { navigate } from '@/hooks/use-route'
 import { api } from '@/lib/api'
 import { appKey, type DashboardChoice, ownKey } from '@/lib/dashboard'
 import { readyMadeCharts } from '@/lib/metrics'
-import type { Range } from '@/lib/performance'
+import { LIVE_CHOICE, type Range } from '@/lib/performance'
 import { ChartCard } from './ChartCard'
 import { NameDialog } from './NameDialog'
 import { OwnDashboard } from './OwnDashboard'
@@ -64,7 +64,7 @@ export default function DashboardsPage({ choice, onChoiceChange }: Props) {
         <Choice<Range>
           label="Period"
           value={choice.range}
-          choices={{ HOUR: '1 hour', DAY: '24 hours', WEEK: '7 days', MONTH: '30 days' }}
+          choices={{ ...LIVE_CHOICE, HOUR: '1 hour', DAY: '24 hours', WEEK: '7 days', MONTH: '30 days' }}
           onChange={(range) => onChoiceChange({ ...choice, range })}
         />
         <Button color="link-gray" onPress={() => setAsTable(!asTable)}>{asTable ? 'Show as graphs' : 'Show as tables'}</Button>

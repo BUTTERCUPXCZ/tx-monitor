@@ -72,7 +72,7 @@ reset the password.
 | `GET /issues/{id}`, `GET /issues/{id}/events` | One issue and its errors |
 | `GET /events/{id}`, `GET /events/{id}/related` | One error with its stack trace, and errors of the same trace |
 | `GET /performance/apps?range=` | Every app with its slowest time, failures, requests per second and Apdex |
-| `GET /performance?projectId=&kind=&range=` | Numbers for the graphs; `kind` is `PAGE`, `SERVER`, `CLIENT`, `DATABASE` or `EXTERNAL`, `range` is `HOUR`, `DAY`, `WEEK` or `MONTH` |
+| `GET /performance?projectId=&kind=&range=` | Numbers for the graphs; `kind` is `PAGE`, `SERVER`, `CLIENT`, `DATABASE` or `EXTERNAL`, `range` is `LIVE` (2 minutes), `HOUR`, `DAY`, `WEEK` or `MONTH` |
 | `GET /performance/requests` | The 50 slowest requests; filters `projectId`, `kind`, `from`, `to`, `endpoint`, `failedOnly` |
 | `GET /traces?range=` | Searches requests, 50 at a time; filters `projectId`, `q`, `failedOnly`, `minMs`, `slowestFirst`, `offset` |
 | `GET /traces/{traceId}` | Every step and error of one request |
@@ -93,7 +93,7 @@ reset the password.
 Errors are deleted after 30 days (`TX_MONITOR_RETENTION_DAYS`). Issues and their counts stay.
 Performance data and logs are deleted after 7 days, metrics, uptime results and past alerts after 30 days. One project saves at most 2,000,000 steps
 (`TX_MONITOR_TELEMETRY_SPANS_PER_DAY`), 1,000,000 logs (`TX_MONITOR_TELEMETRY_LOGS_PER_DAY`) and
-1,000,000 measurements (`TX_MONITOR_TELEMETRY_METRICS_PER_DAY`) a day; the rest of that day is dropped, errors never are.
+3,000,000 measurements (`TX_MONITOR_TELEMETRY_METRICS_PER_DAY`) a day; the rest of that day is dropped, errors never are.
 
 Logs are saved only for projects where this is turned on: Projects, Settings, Save logs.
 

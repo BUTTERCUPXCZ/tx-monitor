@@ -11,7 +11,7 @@ import { fullTime } from '@/lib/format'
 import { duration, momentText, type PerformanceFilters, RANGE_WORDS, requestQuery } from '@/lib/performance'
 import type { TrafficKind, RequestSummary } from '@/lib/types'
 import { cx } from '@/utils/cx'
-import { RELOAD_MS } from '@/lib/reload'
+import { reloadMs } from '@/lib/reload'
 
 const MOST = 50
 
@@ -30,7 +30,7 @@ export function RequestList({ projectId, kind, things, filters, onChange }: Prop
   const list = useQuery({
     queryKey: ['performance', 'requests', projectId, kind, range, endpoint, moment, failedOnly],
     queryFn: () => api.requests(requestQuery({ ...filters, failedOnly }, projectId, kind)),
-    refetchInterval: RELOAD_MS,
+    refetchInterval: reloadMs(filters.range),
     placeholderData: keepPreviousData,
   })
   return (

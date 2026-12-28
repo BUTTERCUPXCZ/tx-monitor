@@ -1,4 +1,4 @@
-import { duration, percent, rate } from './performance'
+import { duration, percent, type Range, rate } from './performance'
 import type { Chart, Metric, MetricPoint, Platform, Project } from './types'
 
 const JAVA = { memory: 'jvm.memory.used', cpu: 'jvm.cpu.recent_utilization', threads: 'jvm.thread.count' }
@@ -33,7 +33,7 @@ export const readyMadeCharts = ({ id, platform }: Project): Chart[] => [
   ...metricCharts(id, METRICS[platform]),
 ]
 
-export function chartWords({ type, metric }: Chart, platform: Platform): { title: string; help: string } {
+export function chartWords({ type, metric }: Chart, platform: Platform, range: Range = 'HOUR'): { title: string; help: string } {
   const react = platform === 'REACT'
   switch (type) {
     case 'RESPONSE_TIME':
@@ -41,6 +41,7 @@ export function chartWords({ type, metric }: Chart, platform: Platform): { title
         ? { title: 'Load time', help: 'How long pages take to open' }
         : { title: 'Response time', help: 'How long the app takes to answer' }
     case 'REQUESTS':
+      if (range === 'LIVE') return { title: react ? 'Page loads' : 'Requests', help: 'In every 2 seconds' }
       return { title: react ? 'Page loads per minute' : 'Requests per minute', help: 'How busy the app is' }
     case 'ERROR_RATE':
       return { title: 'Error rate', help: react ? 'How many of 100 requests it sent failed' : 'How many of 100 requests failed' }
@@ -71,3 +72,22 @@ const megabytes = (value: number) => (value >= 1_000 ? `${rate(value / 1_000)} G
 /** Apps measure about once a minute, so one empty minute between two values is not a real gap. */
 export const withoutSingleGaps = (points: Metric['points']): MetricPoint[] =>
   points.filter(({ value }, index) => value !== null || (points[index - 1]?.value ?? null) === null || (points[index + 1]?.value ?? null) === null)
+
+/** Apps may measure every 10 seconds, which leaves a few empty steps of 2 seconds in between. */
+const LONGEST_WAIT = 7
+
+/** Keeps the last level until the next measurement. A longer silence stays a gap. */
+export function holdLevel(points: MetricPoint[]): MetricPoint[] {
+  let last = -1
+  return points.map((point, index) => {
+    if (point.value !== null) {
+      last = index
+      return point
+    }
+    const next = points.findIndex(({ value }, other) => other > index && value !== null)
+    return last >= 0 && next >= 0 && next - last <= LONGEST_WAIT ? { ...point, value: points[last]?.value ?? null } : point
+  })
+}
+
+/** What an app measured in the last 20 seconds. A stopped app has no value for now. */
+export const measuredNow = (points: MetricPoint[]): number | null => points.slice(-10).findLast(({ value }) => value !== null)?.value ?? null

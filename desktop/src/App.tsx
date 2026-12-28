@@ -107,7 +107,7 @@ function Workspace({ live, dark, onToggleTheme }: { live: boolean; dark: boolean
             {route.view === 'issues' && <IssuesPage filters={filters} onFiltersChange={setFilters} />}
             {route.view === 'issue' && <IssueDetailPage key={route.id} id={route.id} />}
             <Suspense fallback={<Loading>Loading the graphs…</Loading>}>
-              {route.view === 'performance' && route.id === undefined && <AppsPage range={performance.range} onRangeChange={(range) => setPerformance({ ...performance, range, moment: null })} />}
+              {route.view === 'performance' && route.id === undefined && <AppsPage range={performance.range === 'LIVE' ? 'HOUR' : performance.range} onRangeChange={(range) => setPerformance({ ...performance, range, moment: null })} />}
               {route.view === 'performance' && route.id !== undefined && <PerformancePage projectId={route.id} filters={filtersFor(performance, route.id)} onFiltersChange={setPerformance} />}
               {route.view === 'dashboards' && <DashboardsPage choice={dashboard} onChoiceChange={setDashboard} />}
               {route.view === 'ai' && <AiPage choice={ai} onChoiceChange={setAi} />}

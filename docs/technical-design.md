@@ -110,7 +110,8 @@ its request, which is how an error or a request shows its logs. React apps send 
 
 ## Metrics and dashboards
 
-Apps send measurements to `POST /v1/metrics`, by default once a minute. The API adds the values of all
+Apps send measurements to `POST /v1/metrics`, by default once a minute. For Live graphs
+our setup steps send them every 2 seconds, and 10 seconds is enough once deployed. The API adds the values of all
 attributes together and drops the attributes, so they cannot carry private values. Of the running copy
 of an app, only a fingerprint is kept. Left out: `http.*`, because requests are counted from traces;
 `system.*`, because it is about the whole computer; and what OpenTelemetry measures about itself.
@@ -124,6 +125,10 @@ of an app, only a fingerprint is kept. Left out: `http.*`, because requests are 
 Rows are kept for 30 days in the ClickHouse table `metrics`. A repeated measurement replaces itself.
 Every app has a ready-made dashboard, which the desktop app builds from the platform. Own dashboards
 are in PostgreSQL and can mix graphs of several apps.
+
+**Live** shows the last 2 minutes in steps of 2 seconds and asks the API every 2 seconds, on dashboards
+and on the page of one app. A level is held for up to 14 seconds until its next measurement; a longer
+silence stays a gap. Requests are counted per step, because a rate over 2 seconds would mislead.
 
 ## Alerts
 

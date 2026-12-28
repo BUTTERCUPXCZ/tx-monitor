@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { filtersFor, kindFor, score, DEFAULT_PERFORMANCE, duration, evenTicks, percent, requestQuery, share } from './performance'
+import { filtersFor, kindFor, score, DEFAULT_PERFORMANCE, duration, evenTicks, percent, requestQuery, share, liveTicks } from './performance'
 
 it('writes times shortly', () => {
   expect([0, 0.04, 0.44, 85.4, 1_250, 90_000].map(duration)).toEqual(['0 ms', '<0.1 ms', '0.4 ms', '85 ms', '1.25 s', '1.5 min'])
@@ -44,3 +44,13 @@ it('opens a tab that the app has', () => {
 })
 
 it('writes scores with two digits', () => expect(score(0.9)).toBe('0.90'))
+
+it('marks the start, the middle and the end of a live graph', () => {
+  const times = Array.from({ length: 60 }, (_, index) => index * 2_000)
+  expect(liveTicks(times)).toEqual([
+    { time: 0, text: '2 min ago' },
+    { time: 60_000, text: '1 min ago' },
+    { time: 118_000, text: 'Now' },
+  ])
+  expect(liveTicks([])).toEqual([])
+})

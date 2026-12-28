@@ -12,6 +12,8 @@ export OTEL_EXPORTER_OTLP_ENDPOINT=${server}
 export OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
 export OTEL_EXPORTER_OTLP_HEADERS="x-tx-monitor-key=${key}"
 export OTEL_METRICS_EXPORTER=otlp
+export OTEL_METRIC_EXPORT_INTERVAL=2000   # 2 seconds, for Live graphs. Use 10000 once deployed
+export OTEL_BSP_SCHEDULE_DELAY=1000
 export OTEL_TRACES_SAMPLER=parentbased_always_on`
 
 const STEPS: Record<Platform, (server: string, key: string) => SetupStep[]> = {

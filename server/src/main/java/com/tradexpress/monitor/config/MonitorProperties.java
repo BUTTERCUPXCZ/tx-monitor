@@ -47,7 +47,7 @@ public record MonitorProperties(
       @Positive @DefaultValue("2000000") int spansPerDay,
       @Positive @DefaultValue("1000000") int logsPerDay,
       @Positive @DefaultValue("30") int metricRetentionDays,
-      @Positive @DefaultValue("1000000") int metricsPerDay) {}
+      @Positive @DefaultValue("3000000") int metricsPerDay) {}
 
   public record BootstrapProject(
       @NotBlank String name,

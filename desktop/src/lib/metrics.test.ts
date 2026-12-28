@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { chartWords, knownFirst, metricScale, readyMadeCharts, withoutSingleGaps } from './metrics'
+import { chartWords, holdLevel, knownFirst, measuredNow, metricScale, readyMadeCharts, withoutSingleGaps } from './metrics'
 import type { Project } from './types'
 
 const show = (name: string, unit: string, value: number) => {
@@ -32,4 +32,13 @@ it('puts known metrics first', () => {
 it('closes gaps of one step only', () => {
   const points = [1, null, 2, null, null, 3].map((value, index) => ({ time: String(index), value }))
   expect(withoutSingleGaps(points).map(({ value }) => value)).toEqual([1, 2, null, null, 3])
+})
+
+it('holds a level between measurements, but not through a long silence', () => {
+  const values = [null, 5, null, null, null, null, 6, null, null, null, null, null, null, null, 7, null]
+  const points = values.map((value, index) => ({ time: String(index), value }))
+  expect(holdLevel(points).map(({ value }) => value)).toEqual([null, 5, 5, 5, 5, 5, 6, null, null, null, null, null, null, null, 7, null])
+  expect(measuredNow(points)).toBe(7)
+  expect(measuredNow(points.slice(0, 14).concat(points.slice(7, 14)))).toBeNull()
+  expect(measuredNow([])).toBeNull()
 })
