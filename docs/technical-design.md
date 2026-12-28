@@ -187,7 +187,7 @@ twice.
 
 ## Final checks
 
-28 December 2026, on one laptop, with the 512 MB limits of `docker-compose.yml`. For 75 seconds, about
+28 December 2026, on one laptop, with 512 MB for each Java program. For 75 seconds, about
 57 errors, 2,100 spans, 570 logs and 140 measurements were confirmed each second, while the worker,
 API, Kafka, PostgreSQL and ClickHouse were killed and started again, one after the other.
 
@@ -202,6 +202,23 @@ API, Kafka, PostgreSQL and ClickHouse were killed and started again, one after t
 The checks led to fixes: large amounts without a currency are masked, a crashed worker is replaced after
 15 instead of 45 seconds, native memory is limited, and an outage no longer logs a line per message.
 Not checked: a power failure, where Kafka can lose what the disk had not written yet.
+
+## Load test
+
+28 December 2026, with k6 on the same laptop and the memory limits of `docker-compose.yml`, 8 seconds for each
+step and without the limit of 300 errors a minute.
+
+| Load | Result |
+|---|---|
+| Errors, spans and logs, 4,000 requests a second | None failed; 99% answered within 219 ms |
+| The same, 6,000 a second | None failed, but only about 4,800 were answered each second |
+| The same five screens, 400 a second | None failed; 99% within 192 ms |
+| Screens that mostly differ, 100 a second | None failed; 99% within 420 ms |
+| 1,000 from apps and 400 screens a second together | None failed; 99% within 210 and 554 ms |
+
+Every accepted error, span and log was saved, and no error twice. Equal ClickHouse queries that run at the
+same moment share one answer. Of the others 12 run at once and about 60 wait, for up to 3 seconds; more are refused
+with 503, so that screens never take the threads that incoming errors need.
 
 ## Desktop app
 Tauri and React with the TX Navigator theme and components. The sign-in token stays in the system

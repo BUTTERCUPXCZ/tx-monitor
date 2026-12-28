@@ -18,6 +18,12 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 import org.springframework.context.annotation.Profile;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
@@ -31,12 +37,22 @@ public class ClickHouse {
   private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(3);
   private static final Duration ANSWER_TIMEOUT = Duration.ofSeconds(20);
 
+  /** ClickHouse refuses more than 20 at once. The others are left for saving and for alerts. */
+  static final int QUERIES_AT_ONCE = 12;
+
+  /** Each waiting query keeps a server thread, and incoming errors need most of the 200. */
+  static final int MOST_WAITING = 60;
+
+  private static final long WAIT_SECONDS = 3;
+
   /** Too slow, too many queries, not enough memory or too many parts: these pass. */
   private static final Set<String> TEMPORARY = Set.of("159", "202", "209", "210", "241", "252");
 
   private final MonitorProperties.Telemetry settings;
   private final JsonMapper json;
   private final HttpClient http = HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT).build();
+  private final Semaphore turns = new Semaphore(QUERIES_AT_ONCE, true);
+  private final Map<Question, CompletableFuture<String>> running = new ConcurrentHashMap<>();
   private volatile boolean ready;
 
   public ClickHouse(MonitorProperties properties, JsonMapper json) {
@@ -44,10 +60,15 @@ public class ClickHouse {
     this.json = json;
   }
 
-  /** Runs a query with named parameters, written as {@code {name:Type}} in the SQL. */
+  private record Question(String sql, Map<String, ?> parameters) {}
+
+  /**
+   * Runs a query with named parameters, written as {@code {name:Type}} in the SQL. When many come
+   * at once, the same ones share one answer and the others wait for their turn.
+   */
   public <T> List<T> query(String sql, Map<String, ?> parameters, Class<T> type) {
     prepare();
-    String answer = send(sql + " FORMAT JSONEachRow", parameters, BodyPublishers.noBody());
+    String answer = shared(new Question(sql + " FORMAT JSONEachRow", parameters));
     return answer.lines().map(line -> json.readValue(line, type)).toList();
   }
 
@@ -63,6 +84,46 @@ public class ClickHouse {
         "INSERT INTO " + table + " FORMAT JSONEachRow",
         Map.of(),
         BodyPublishers.ofString(String.join("\n", rows)));
+  }
+
+  /** Many people look at the same screen, and calculating its numbers is the slow part. */
+  private String shared(Question question) {
+    var mine = new CompletableFuture<String>();
+    CompletableFuture<String> theirs = running.putIfAbsent(question, mine);
+    if (theirs != null) {
+      try {
+        return theirs.join();
+      } catch (CompletionException e) {
+        throw TelemetryException.unavailable(e.getCause());
+      }
+    }
+    try {
+      mine.complete(
+          inTurn(() -> send(question.sql(), question.parameters(), BodyPublishers.noBody())));
+    } catch (RuntimeException | Error e) {
+      mine.completeExceptionally(e);
+      throw e;
+    } finally {
+      running.remove(question, mine);
+    }
+    return mine.join();
+  }
+
+  private String inTurn(Supplier<String> query) {
+    try {
+      boolean full = turns.getQueueLength() >= MOST_WAITING;
+      if (full || !turns.tryAcquire(WAIT_SECONDS, TimeUnit.SECONDS)) {
+        throw TelemetryException.busy();
+      }
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw TelemetryException.unavailable(e);
+    }
+    try {
+      return query.get();
+    } finally {
+      turns.release();
+    }
   }
 
   /** The form ClickHouse reads for a time in a parameter. */

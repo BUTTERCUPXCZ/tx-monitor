@@ -3,7 +3,7 @@ name: tx-monitor
 x-server: &server
   image: tx-monitor-server:dev
   restart: unless-stopped
-  mem_limit: 512m
+  mem_limit: 768m
   depends_on:
     postgres: { condition: service_healthy }
     kafka: { condition: service_healthy }
@@ -120,6 +120,7 @@ services:
     environment:
       <<: *server-env
       SPRING_PROFILES_ACTIVE: worker
+    mem_limit: 512m
     healthcheck: *health
 
   # Separate from the worker, so heavy traffic never delays errors.
