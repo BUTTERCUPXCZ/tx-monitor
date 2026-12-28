@@ -1,21 +1,31 @@
 import { useQuery } from '@tanstack/react-query'
 import { LayoutLeft } from '@untitledui/icons'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { ErrorNote, Loading } from '@/components/app/Notice'
 import { Sidebar } from '@/components/app/Sidebar'
 import { TitleBar } from '@/components/app/TitleBar'
 import { IconButton } from '@/components/base/buttons/icon-button'
+import { AlertsPage } from '@/features/alerts/AlertsPage'
 import { ConnectPage } from '@/features/connect/ConnectPage'
 import { IssueDetailPage } from '@/features/issue-detail/IssueDetailPage'
 import { IssuesPage } from '@/features/issues/IssuesPage'
+import { LogsPage } from '@/features/logs/LogsPage'
+import { TracePage } from '@/features/performance/TracePage'
 import { ProjectsPage } from '@/features/projects/ProjectsPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
 import { useDarkMode } from '@/hooks/use-dark-mode'
 import { useIsMobile } from '@/hooks/use-is-mobile'
 import { useLive } from '@/hooks/use-live'
 import { useRoute } from '@/hooks/use-route'
+import { DEFAULT_DASHBOARD } from '@/lib/dashboard'
 import { DEFAULT_FILTERS } from '@/lib/issue-query'
+import { DEFAULT_LOG_FILTERS } from '@/lib/log-query'
 import { getConnection } from '@/lib/native'
+import { DEFAULT_PERFORMANCE } from '@/lib/performance'
+
+/** The graph library is large and only these pages need it. */
+const DashboardsPage = lazy(() => import('@/features/dashboards/DashboardsPage'))
+const PerformancePage = lazy(() => import('@/features/performance/PerformancePage'))
 
 export default function App() {
   return (
@@ -50,6 +60,9 @@ function Workspace({ live, dark, onToggleTheme }: { live: boolean; dark: boolean
   const [collapsed, setCollapsed] = useState(false)
   // Kept here, so the list looks the same after coming back from an issue.
   const [filters, setFilters] = useState(DEFAULT_FILTERS)
+  const [performance, setPerformance] = useState(DEFAULT_PERFORMANCE)
+  const [dashboard, setDashboard] = useState(DEFAULT_DASHBOARD)
+  const [logFilters, setLogFilters] = useState(DEFAULT_LOG_FILTERS)
 
   return (
     <div className="flex h-full">
@@ -73,6 +86,19 @@ function Workspace({ live, dark, onToggleTheme }: { live: boolean; dark: boolean
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-6 sm:px-6">
           {route.view === 'issues' && <IssuesPage filters={filters} onFiltersChange={setFilters} />}
           {route.view === 'issue' && <IssueDetailPage key={route.id} id={route.id} />}
+          {route.view === 'performance' && (
+            <Suspense fallback={<Loading>Loading the graphs…</Loading>}>
+              <PerformancePage filters={performance} onFiltersChange={setPerformance} />
+            </Suspense>
+          )}
+          {route.view === 'dashboards' && (
+            <Suspense fallback={<Loading>Loading the graphs…</Loading>}>
+              <DashboardsPage choice={dashboard} onChoiceChange={setDashboard} />
+            </Suspense>
+          )}
+          {route.view === 'alerts' && <AlertsPage />}
+          {route.view === 'logs' && <LogsPage filters={logFilters} onFiltersChange={setLogFilters} />}
+          {route.view === 'trace' && <TracePage key={route.traceId} traceId={route.traceId} />}
           {route.view === 'projects' && <ProjectsPage selectedId={route.id} />}
           {route.view === 'settings' && <SettingsPage />}
         </div>

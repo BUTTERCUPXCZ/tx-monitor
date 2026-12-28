@@ -71,6 +71,7 @@ export interface Project {
   name: string
   platform: Platform
   appPackages: string[]
+  storeLogs: boolean
   keys: ProjectKey[]
 }
 
@@ -88,4 +89,133 @@ export interface Settings {
 export interface Connection {
   hasToken: boolean
   live: boolean
+}
+
+/** What the graphs can show: page loads, requests an app answers, or requests it sends. */
+export type RequestKind = 'PAGE' | 'SERVER' | 'CLIENT'
+
+export interface PerformancePoint {
+  time: string
+  count: number
+  failed: number
+  perMinute: number
+  typicalMs: number | null
+  slowMs: number | null
+}
+
+export interface EndpointNumbers {
+  endpoint: string
+  count: number
+  failed: number
+  typicalMs: number
+  slowMs: number
+}
+
+export interface Performance {
+  total: Omit<EndpointNumbers, 'endpoint'>
+  stepSeconds: number
+  points: PerformancePoint[]
+  endpoints: EndpointNumbers[]
+}
+
+export interface RequestSummary {
+  traceId: string
+  endpoint: string
+  startedAt: string
+  durationMs: number
+  failed: boolean
+  status: number
+  environment: string
+}
+
+export interface TraceStep {
+  spanId: string
+  parentId: string
+  projectId: number
+  projectName: string
+  kind: RequestKind | 'CONSUMER' | 'PRODUCER' | 'INTERNAL'
+  name: string
+  endpoint: string
+  startedAt: string
+  durationMs: number
+  failed: boolean
+  status: number
+  attributes: Record<string, string>
+}
+
+export interface Trace {
+  steps: TraceStep[]
+  errors: EventSummary[]
+}
+
+export type LogLevel = 'DEBUG' | Level
+
+export interface Log {
+  id: string
+  projectName: string
+  loggedAt: string
+  level: LogLevel
+  message: string
+  logger: string
+  traceId: string
+  environment: string
+  release: string
+  attributes: Record<string, string>
+}
+
+export type MetricKind = 'LEVEL' | 'COUNTER' | 'AVERAGE'
+
+export interface MetricInfo {
+  name: string
+  kind: MetricKind
+  unit: string
+}
+
+export interface MetricPoint {
+  time: string
+  value: number | null
+}
+
+export interface Metric {
+  kind: MetricKind
+  unit: string
+  points: MetricPoint[]
+}
+
+export interface Chart {
+  projectId: number
+  type: 'RESPONSE_TIME' | 'REQUESTS' | 'ERROR_RATE' | 'METRIC'
+  /** Only for METRIC. */
+  metric: string | null
+}
+
+export interface Dashboard {
+  id: number
+  name: string
+  charts: Chart[]
+}
+
+export type AlertKind = 'SLOW' | 'FAILING'
+
+/** The limit is in milliseconds for SLOW and in percent for FAILING. */
+export interface AlertRule {
+  id: number
+  projectId: number
+  projectName: string
+  platform: Platform
+  kind: AlertKind
+  threshold: number
+  active: boolean
+  firingSince: string | null
+}
+
+export interface Alert {
+  id: number
+  projectId: number
+  projectName: string
+  kind: AlertKind
+  threshold: number
+  worst: number
+  startedAt: string
+  endedAt: string | null
 }

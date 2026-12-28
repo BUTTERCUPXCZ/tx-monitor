@@ -1,0 +1,43 @@
+import { useQuery } from '@tanstack/react-query'
+import { Bell01, Plus } from '@untitledui/icons'
+import { useState } from 'react'
+import { Card } from '@/components/app/Card'
+import { EmptyNote, ErrorNote, Loading } from '@/components/app/Notice'
+import { PageHeader } from '@/components/app/PageHeader'
+import { Button } from '@/components/base/buttons/button'
+import { api } from '@/lib/api'
+import { AlertHistory } from './AlertHistory'
+import { RuleDialog } from './RuleDialog'
+import { RuleList } from './RuleList'
+
+export function AlertsPage() {
+  const [creating, setCreating] = useState(false)
+  const projects = useQuery({ queryKey: ['projects'], queryFn: api.projects })
+  const rules = useQuery({ queryKey: ['alert-rules'], queryFn: api.alertRules })
+  const alerts = useQuery({ queryKey: ['alerts'], queryFn: api.alerts })
+  const error = rules.error ?? alerts.error ?? projects.error
+  const add = <Button iconLeading={Plus} isDisabled={!projects.data?.length} onPress={() => setCreating(true)}>New alert</Button>
+  return (
+    <>
+      <PageHeader title="Alerts" description="Get a desktop notification when an app is slow or fails often" actions={!!rules.data?.length && add} />
+      {error && <ErrorNote error={error} onRetry={() => void Promise.all([rules.refetch(), alerts.refetch(), projects.refetch()])} />}
+      {rules.isPending && <Loading>Loading alerts…</Loading>}
+      {rules.data?.length === 0 && (
+        <EmptyNote icon={Bell01} title="No alerts yet" action={add}>
+          Choose an app and a limit. TX Monitor then tells you when the app passes it, and again when it is fine.
+        </EmptyNote>
+      )}
+      {!!rules.data?.length && (
+        <>
+          <Card title="What to watch" description="Checked every 30 seconds, over the last 5 minutes. An app needs at least 5 requests in that time.">
+            <RuleList rules={rules.data} />
+          </Card>
+          <Card title="What happened" description="The newest 50, kept for 30 days">
+            <AlertHistory alerts={alerts.data ?? []} />
+          </Card>
+        </>
+      )}
+      {creating && projects.data && <RuleDialog projects={projects.data} onClose={() => setCreating(false)} />}
+    </>
+  )
+}

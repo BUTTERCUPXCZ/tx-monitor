@@ -18,7 +18,21 @@ public class KafkaTopicsConfig {
         topic(Topics.RECEIVED, 6, Duration.ofDays(7)),
         topic(Topics.RETRY, 3, Duration.ofDays(7)),
         topic(Topics.FAILED, 1, Duration.ofDays(14)),
-        topic(Topics.ISSUES, 3, Duration.ofDays(1)));
+        topic(Topics.ISSUES, 3, Duration.ofDays(1)),
+        telemetry(Topics.SPANS),
+        telemetry(Topics.LOGS),
+        telemetry(Topics.METRICS));
+  }
+
+  /** Holds a day of data while ClickHouse is down, within a fixed disk size. */
+  private static NewTopic telemetry(String name) {
+    return TopicBuilder.name(name)
+        .partitions(3)
+        .replicas(1)
+        .config(TopicConfig.RETENTION_MS_CONFIG, Long.toString(Duration.ofDays(1).toMillis()))
+        .config(TopicConfig.RETENTION_BYTES_CONFIG, Integer.toString(256 * 1024 * 1024))
+        .config(TopicConfig.SEGMENT_BYTES_CONFIG, Integer.toString(64 * 1024 * 1024))
+        .build();
   }
 
   private static NewTopic topic(String name, int partitions, Duration retention) {

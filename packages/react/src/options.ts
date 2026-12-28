@@ -15,6 +15,8 @@ export interface MonitorOptions {
    * browser blocks the requests to it. Backends on the same address as the page need no entry.
    */
   backends?: (string | RegExp)[]
+  /** Also measure page loads and requests for the performance graphs. Default: true. */
+  performance?: boolean
   privacy?: PrivacyOptions
 }
 

@@ -119,6 +119,13 @@ public class EventRepository {
         .list();
   }
 
+  public List<EventSummary> findByTrace(String traceId, int limit) {
+    return jdbc.sql(SUMMARY + " WHERE e.trace_id = ? ORDER BY e.occurred_at LIMIT ?")
+        .params(traceId, limit)
+        .query(EventSummary.class)
+        .list();
+  }
+
   public FilterOptions findFilterOptions() {
     return new FilterOptions(distinct("environment"), distinct("release"));
   }

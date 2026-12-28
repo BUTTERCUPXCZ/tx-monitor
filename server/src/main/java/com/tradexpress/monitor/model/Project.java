@@ -30,6 +30,9 @@ public class Project {
   @Column(nullable = false)
   private List<String> appPackages = List.of();
 
+  @Column(nullable = false)
+  private boolean storeLogs;
+
   protected Project() {}
 
   public Project(String name, Platform platform) {
@@ -51,6 +54,14 @@ public class Project {
 
   public List<String> getAppPackages() {
     return List.copyOf(appPackages);
+  }
+
+  public boolean isStoreLogs() {
+    return storeLogs;
+  }
+
+  public void setStoreLogs(boolean storeLogs) {
+    this.storeLogs = storeLogs;
   }
 
   public void update(String name, List<String> appPackages) {

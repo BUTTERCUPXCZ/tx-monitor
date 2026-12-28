@@ -1,6 +1,11 @@
 export type Route =
   | { view: 'issues' }
   | { view: 'issue'; id: number }
+  | { view: 'performance' }
+  | { view: 'dashboards' }
+  | { view: 'alerts' }
+  | { view: 'logs' }
+  | { view: 'trace'; traceId: string }
   | { view: 'projects'; id?: number }
   | { view: 'settings' }
 
@@ -9,6 +14,11 @@ export function parseRoute(hash: string): Route {
   const [view, id] = hash.replace(/^#\/?/, '').split('/')
   const number = id && /^\d{1,15}$/.test(id) ? Number(id) : undefined
   if (view === 'issues' && number !== undefined) return { view: 'issue', id: number }
+  if (view === 'performance') return { view: 'performance' }
+  if (view === 'dashboards') return { view: 'dashboards' }
+  if (view === 'alerts') return { view: 'alerts' }
+  if (view === 'logs') return { view: 'logs' }
+  if (view === 'traces' && id && /^[0-9a-f]{32}$/.test(id)) return { view: 'trace', traceId: id }
   if (view === 'projects') return { view: 'projects', id: number }
   if (view === 'settings') return { view: 'settings' }
   return { view: 'issues' }
@@ -16,6 +26,7 @@ export function parseRoute(hash: string): Route {
 
 export function toHash(route: Route): string {
   if (route.view === 'issue') return `#/issues/${route.id}`
+  if (route.view === 'trace') return `#/traces/${route.traceId}`
   if (route.view === 'projects' && route.id !== undefined) return `#/projects/${route.id}`
   return `#/${route.view}`
 }

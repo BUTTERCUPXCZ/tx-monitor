@@ -2,7 +2,7 @@ import type { Span } from '@opentelemetry/api'
 import { FetchInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/fetch'
 import { XhrInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/xhr'
 import type { FailedRequests } from './failed-requests.ts'
-import { addressPattern, safePath } from './privacy.ts'
+import { addressPattern, safePath, safeUrl } from './privacy.ts'
 import type { Steps } from './steps.ts'
 
 const isFailed = (status: number) => status === 0 || status >= 400
@@ -17,7 +17,8 @@ interface Settings {
 /** Follows fetch and XMLHttpRequest (used by axios), and remembers which requests failed. */
 export function createRequestTracking({ server, backends, steps, failedRequests }: Settings) {
   let started: Span | undefined
-  const shared = { 
+  const shared = {
+    sanitizeUrl: (url: string) => safeUrl(url, location.href),
     ignoreUrls: [addressPattern(server)],
     propagateTraceHeaderCorsUrls: backends.map((backend) => (typeof backend === 'string' ? addressPattern(backend) : backend)),
   }

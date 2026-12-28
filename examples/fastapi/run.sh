@@ -7,6 +7,6 @@ export OTEL_RESOURCE_ATTRIBUTES=deployment.environment.name=local,service.versio
 export OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:8090
 export OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
 export OTEL_EXPORTER_OTLP_HEADERS="x-tx-monitor-key=$TXM_KEY_FASTAPI"
-export OTEL_METRICS_EXPORTER=none
+export OTEL_METRICS_EXPORTER=otlp
 export OTEL_TRACES_SAMPLER=parentbased_always_on
 exec uv run opentelemetry-instrument uvicorn main:app --host 127.0.0.1 --port 8182

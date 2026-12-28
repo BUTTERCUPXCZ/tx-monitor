@@ -1,0 +1,82 @@
+import type { RequestKind } from './types'
+
+export type Range = 'HOUR' | 'DAY' | 'WEEK' | 'MONTH'
+
+/** A period of the graphs that was selected, as Unix milliseconds. */
+export interface Moment {
+  from: number
+  to: number
+}
+
+/** What the performance page shows. Kept while a request is open. */
+export interface PerformanceFilters {
+  projectId: number | null
+  /** Only React apps have a choice: page loads or requests. */
+  kind: RequestKind
+  range: Range
+  endpoint: string | null
+  moment: Moment | null
+  failedOnly: boolean
+}
+
+export const DEFAULT_PERFORMANCE: PerformanceFilters = {
+  projectId: null,
+  kind: 'PAGE',
+  range: 'HOUR',
+  endpoint: null,
+  moment: null,
+  failedOnly: false,
+}
+
+const RANGE_MS: Record<Range, number> = { HOUR: 3_600_000, DAY: 86_400_000, WEEK: 604_800_000, MONTH: 2_592_000_000 }
+
+export const RANGE_WORDS: Record<Range, string> = { HOUR: 'last hour', DAY: 'last 24 hours', WEEK: 'last 7 days', MONTH: 'last 30 days' }
+
+/** The period of the request list: the selected moment, or everything the graphs show. */
+export function requestQuery(filters: PerformanceFilters, projectId: number, kind: RequestKind, now = Date.now()): string {
+  const { from, to } = filters.moment ?? { from: now - RANGE_MS[filters.range], to: now + 60_000 }
+  const query = new URLSearchParams({
+    projectId: String(projectId),
+    kind,
+    from: new Date(from).toISOString(),
+    to: new Date(to).toISOString(),
+    failedOnly: String(filters.failedOnly),
+  })
+  if (filters.endpoint !== null) query.set('endpoint', filters.endpoint)
+  return query.toString()
+}
+
+/** Short texts for times, such as "85 ms" and "1.25 s". */
+export function duration(ms: number): string {
+  if (ms >= 60_000) return `${trim(ms / 60_000, 1)} min`
+  if (ms >= 1_000) return `${trim(ms / 1_000, 2)} s`
+  if (ms > 0 && ms < 0.1) return '<0.1 ms'
+  return `${trim(ms, ms < 10 ? 1 : 0)} ms`
+}
+
+/** Scale values from 0 to at least the given value, in steps that are easy to read. */
+export function evenTicks(most: number): number[] {
+  const size = 10 ** Math.floor(Math.log10(most / 4))
+  const step = ([1, 2, 5, 10].find((factor) => factor * size * 4 >= most) ?? 10) * size
+  return Array.from({ length: Math.ceil(most / step) + 1 }, (_, index) => index * step)
+}
+
+export const share = (part: number, whole: number) => (whole === 0 ? 0 : (part / whole) * 100)
+
+export const percent = (value: number) => `${trim(value, value < 10 ? 1 : 0)}%`
+
+export const rate = (value: number) => trim(value, value < 10 ? 1 : 0)
+
+function trim(value: number, digits: number): string {
+  return value.toLocaleString('en', { maximumFractionDigits: digits })
+}
+
+const hour = new Intl.DateTimeFormat('en', { hour: 'numeric', minute: '2-digit' })
+const day = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric' })
+const dayAndHour = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+
+export const axisTime = (time: number, range: Range) => (range === 'WEEK' || range === 'MONTH' ? day : hour).format(time)
+
+export function momentText({ from, to }: Moment, range: Range): string {
+  return `${(range === 'HOUR' ? hour : dayAndHour).format(from)} – ${hour.format(to)}`
+}

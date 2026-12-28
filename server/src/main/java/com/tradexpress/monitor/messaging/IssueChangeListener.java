@@ -6,8 +6,8 @@ import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
 /**
- * Passes issue changes to connected desktop apps. Every API process needs all changes, so each one
- * uses its own consumer group and starts at the newest message.
+ * Passes issue and alert changes to connected desktop apps. Every API process needs all changes, so
+ * each one uses its own consumer group and starts at the newest message.
  */
 @Component
 @Profile("api")

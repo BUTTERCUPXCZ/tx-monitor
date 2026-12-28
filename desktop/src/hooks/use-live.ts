@@ -6,7 +6,9 @@ import { getConnection } from '@/lib/native'
 /** Many changes in a short time cause one reload. */
 const COLLECT_MS = 300
 
-/** Reloads data when issues change. Returns whether live updates are connected. */
+const SELF_RELOADING = new Set<unknown>(['performance', 'metrics', 'logs'])
+
+/** Reloads data when issues or alerts change. Returns whether live updates are connected. */
 export function useLive(): boolean {
   const [live, setLive] = useState(false)
   const client = useQueryClient()
@@ -16,11 +18,13 @@ export function useLive(): boolean {
     const reload = () => {
       timer ??= setTimeout(() => {
         timer = undefined
-        void client.invalidateQueries()
+        // Graphs and logs reload on their own, so many errors at once do not repeat their slower queries.
+        void client.invalidateQueries({ predicate: (query) => !SELF_RELOADING.has(query.queryKey[0]) })
       }, COLLECT_MS)
     }
     const stops = [
       listen('issue-changed', reload),
+      listen('alert-changed', reload),
       listen<boolean>('live', (event) => {
         setLive(event.payload)
         // Changes may have been missed while disconnected.

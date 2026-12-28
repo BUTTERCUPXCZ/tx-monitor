@@ -1,14 +1,26 @@
-//! Desktop notifications for new and reopened issues.
+//! Desktop notifications for alerts, and for new and reopened issues.
 
 use std::time::{Duration, Instant};
 
 use tauri::{AppHandle, Manager};
 use tauri_plugin_notification::NotificationExt;
 
-use crate::{live::IssueChange, settings::SettingsStore, tray::MAIN_WINDOW};
+use crate::{live::{AlertChange, IssueChange}, settings::SettingsStore, tray::MAIN_WINDOW};
 
 /// Many new issues at once must not flood the desktop.
 const MIN_GAP: Duration = Duration::from_secs(5);
+
+/// Alerts are rare and important, so they are shown at once and also while the window is active.
+pub fn alert_changed(app: &AppHandle, change: &AlertChange) {
+    let heading = match change.kind.as_str() {
+        "STARTED" => "Alert",
+        "ENDED" => "Back to normal",
+        _ => return,
+    };
+    if app.state::<SettingsStore>().get().notifications {
+        let _ = app.notification().builder().title(heading).body(&change.title).show();
+    }
+}
 
 #[derive(Default)]
 pub struct Notifier {

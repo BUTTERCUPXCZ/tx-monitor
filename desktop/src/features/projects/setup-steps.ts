@@ -11,7 +11,7 @@ export OTEL_RESOURCE_ATTRIBUTES=deployment.environment.name=local,service.versio
 export OTEL_EXPORTER_OTLP_ENDPOINT=${server}
 export OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
 export OTEL_EXPORTER_OTLP_HEADERS="x-tx-monitor-key=${key}"
-export OTEL_METRICS_EXPORTER=none
+export OTEL_METRICS_EXPORTER=otlp
 export OTEL_TRACES_SAMPLER=parentbased_always_on`
 
 const STEPS: Record<Platform, (server: string, key: string) => SetupStep[]> = {
@@ -65,13 +65,17 @@ startMonitor({
   FASTAPI: (server, key) => [
     {
       title: 'Install OpenTelemetry',
-      code: 'uv add opentelemetry-distro==0.67b2 opentelemetry-exporter-otlp-proto-http==1.46.2 opentelemetry-instrumentation-fastapi==0.67b2 opentelemetry-instrumentation-logging==0.67b2',
+      code: 'uv add opentelemetry-distro==0.67b2 opentelemetry-exporter-otlp-proto-http==1.46.2 opentelemetry-instrumentation-fastapi==0.67b2 opentelemetry-instrumentation-logging==0.67b2 opentelemetry-instrumentation-system-metrics==0.67b2',
     },
     { title: 'Set these values where the app starts', code: environment(server, key) },
     { title: 'Start the app through OpenTelemetry', code: 'uv run opentelemetry-instrument uvicorn main:app' },
     {
       title: 'Optional: link errors of a React app on another address. Add the header to your CORSMiddleware',
       code: 'allow_headers=["content-type", "authorization", "traceparent"]',
+    },
+    {
+      title: 'Optional: Python logs only warnings and errors at first. To also see info logs, add this to main.py',
+      code: 'logging.basicConfig(level=logging.INFO)',
     },
   ],
 }

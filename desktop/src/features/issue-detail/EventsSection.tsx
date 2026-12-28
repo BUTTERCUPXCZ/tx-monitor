@@ -1,9 +1,12 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { Clock } from '@untitledui/icons'
 import { useState } from 'react'
 import { Button as AriaButton } from 'react-aria-components'
 import { Card } from '@/components/app/Card'
 import { ErrorNote, Loading } from '@/components/app/Notice'
 import { Button } from '@/components/base/buttons/button'
+import { RequestLogs } from '@/features/logs/RequestLogs'
+import { navigate } from '@/hooks/use-route'
 import { api, EVENTS_PER_LOAD } from '@/lib/api'
 import { fullTime } from '@/lib/format'
 import type { EventSummary } from '@/lib/types'
@@ -63,6 +66,16 @@ const EventLink = ({ event, current, onPress }: { event: EventSummary; current: 
   </AriaButton>
 )
 
+/** Leads from an error to everything that happened in its request. */
+function RequestLink({ traceId }: { traceId: string | null }) {
+  if (!traceId) return null
+  return (
+    <Button color="secondary" iconLeading={Clock} className="self-start" onPress={() => navigate({ view: 'trace', traceId })}>
+      See the whole request
+    </Button>
+  )
+}
+
 function EventView({ id }: { id: number }) {
   const event = useQuery({ queryKey: ['event', id], queryFn: () => api.event(id), staleTime: Infinity })
   if (event.isPending) return <Loading>Loading the error…</Loading>
@@ -70,8 +83,10 @@ function EventView({ id }: { id: number }) {
   return (
     <div className="flex min-w-0 flex-col gap-5">
       <StackTrace key={id} event={event.data} />
+      <RequestLink traceId={event.data.error.traceId} />
       <RelatedErrors event={event.data} />
       <StepsBefore event={event.data} />
+      {event.data.error.traceId && <RequestLogs traceId={event.data.error.traceId} hideRequestLink />}
       <EventDetails event={event.data} />
     </div>
   )

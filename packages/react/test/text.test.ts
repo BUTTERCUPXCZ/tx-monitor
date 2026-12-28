@@ -1,10 +1,12 @@
 import { expect, it } from 'vitest'
 import { componentNames } from '../src/component-names.ts'
-import { addressPattern, safePath } from '../src/privacy.ts'
+import { addressPattern, safePath, safeUrl } from '../src/privacy.ts'
 import { Steps } from '../src/steps.ts'
 
 it('keeps only a safe path of an address', () => {
   expect(safePath('/users/42/edit?email=a@b.ph#x', 'http://localhost')).toBe('/users/[id]/edit')
+  expect(safePath('/api/v1/orders/A7', 'http://localhost')).toBe('/api/v1/orders/[id]')
+  expect(safeUrl('http://a.ph/v2/7?q=1', 'http://localhost')).toBe('http://a.ph/v2/[id]')
   expect(safePath('http://', 'http://localhost')).toBe('[unknown address]')
 })
 

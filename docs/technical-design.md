@@ -1,19 +1,22 @@
-# TX Monitor technical design (MVP)
+# TX Monitor technical design
 
-Version 2.1, 28 December 2026. Step 1 is built; sections marked *planned* are not.
+Version 3 in progress, 28 December 2026. Built: errors, performance, logs, metrics, dashboards and
+alerts. Not yet: uptime and AI monitoring.
 
 ## Purpose and scope
 Developers add OpenTelemetry to their apps. TX Monitor keeps the errors, groups repeats into issues
 and shows them in a desktop app. The MVP covers React, Spring Boot and FastAPI on one machine.
 Not in the MVP: accounts, source maps, email or Slack alerts, and stored traces, logs or metrics.
+Version 3 adds stored traces, logs and metrics, dashboards and alerts; see their sections.
 
 ## Architecture
 ```text
 React / Spring Boot / FastAPI --OTLP over HTTP + project key--> API --> Kafka --> Worker --> PostgreSQL
-Desktop app (planned) <--HTTP + live updates + access token-- API <-- Kafka (issues.changed, planned)
+                                        traces, logs, metrics --> Kafka --> Worker --> ClickHouse
+Desktop app <--HTTP + live updates + access token-- API <-- Kafka (issues.changed)
 ```
-The API and worker are one Java codebase and image, started with the Spring profile `api` or
-`worker`. Layers: controller, service, repository, model, dto, exception, messaging, config and
+The API and worker are one Java codebase and image, started with the Spring profile `api`,
+`worker` or `telemetry`. Layers: controller, service, repository, model, dto, exception, messaging, config and
 observability. ArchUnit checks the boundaries.
 
 ## How an error is processed
@@ -21,7 +24,8 @@ observability. ArchUnit checks the boundaries.
    10 minutes while the database is down.
 2. It reads OTLP protobuf or JSON, plain or gzip, up to 4 MB after decompression.
 3. It keeps log records that hold an exception or have severity ERROR or higher, and exception events
-   inside spans. Everything else is dropped.
+   inside spans. Other logs are kept only if the project turned them on; spans also
+   become performance data.
 4. It applies the rate limit of 300 errors per minute per project.
 5. The privacy filter builds the stored message from approved fields only.
 6. Kafka confirms the message, then the API answers 200. If Kafka is down the answer is 503.
@@ -38,7 +42,10 @@ The same error thrown twice within one span counts once.
 | `events.received` | Errors to process | 6 | 7 days |
 | `events.retry` | Temporary failures, retried after 1 minute | 3 | 7 days |
 | `events.failed` | Failed 5 times, or unreadable | 1 | 14 days |
-| `issues.changed` (planned) | Issue updates | 3 | 1 day |
+| `issues.changed` | Issue and alert updates | 3 | 1 day |
+| `telemetry.spans` | Performance data | 3 | 1 day, at most 256 MB each |
+| `telemetry.logs` | Logs | 3 | 1 day, at most 256 MB each |
+| `telemetry.metrics` | Measurements such as memory and CPU | 3 | 1 day, at most 256 MB each |
 
 While the database is unreachable the worker waits instead of using up its attempts.
 
@@ -62,7 +69,70 @@ The browser sends `traceparent` to approved backends, and the backend error carr
 Browsers do not connect a failed request with the error thrown after it, so `@tx-monitor/react`
 remembers failed requests and gives the error their trace ID. The link is exact when the error is or
 carries the request; otherwise the request must be the only one that failed in the last second, with no
-click since. The browser sends errors only, no traces.
+click since. The browser also sends its page loads and requests as performance data, unless the app turns that off.
+
+## Performance data
+
+Apps send spans: timed steps such as a page load, a request or a database query. They take their own
+way, so heavy traffic never delays errors:
+
+1. The API saves the errors of a message first. Then it filters the spans and puts them into the
+   Kafka topic `telemetry.spans`, which keeps one day and at most 256 MB for each of 3 partitions.
+2. The telemetry worker has its own consumer group and moves them to ClickHouse in batches. While
+   ClickHouse is down they wait in Kafka. Errors, issues and the health checks do not use ClickHouse.
+3. The API calculates the graphs from the spans when they are asked for. "Typical" is the median and
+   "slow" the 95th percentile. A span that arrives twice counts once.
+
+Kinds shown in graphs: `SERVER` (requests an app answers), `PAGE` (page loads, sent by our React
+package) and `CLIENT` (requests an app sends). A request failed if its span has the status error or its
+HTTP status is 500 or higher. Browser permission checks (`OPTIONS`) are left out.
+
+Privacy: the same approved fields and masking as for errors. Values in SQL become `?`, and address
+parts with digits become `[id]` in names too. Span events, links and all other attributes are dropped.
+
+ClickHouse may use 1.5 GB of memory; `clickhouse/` holds the settings that keep it small. They are
+built into its image and not mounted: Docker starts before an extra disk is mounted, would create
+empty folders in its place, and the disk would then get another name. Its tables are created on first use. Daily limits are counted in the API process and start again with it.
+
+## Logs
+
+Logs go the same way as performance data, through their own topic and consumer group, and only for
+projects where "Save logs" is on. It is off for every new project, because logs are the most likely
+place for private text. The masking and approved fields are those of errors; names cannot be recognised.
+Turning it off counts at once, and saved logs stay until their 7 days are over.
+
+Errors are found before this choice, so issues work without saved logs. A log carries the trace ID of
+its request, which is how an error or a request shows its logs. React apps send only errors.
+
+## Metrics and dashboards
+
+Apps send measurements to `POST /v1/metrics`, by default once a minute. The API adds the values of all
+attributes together and drops the attributes, so they cannot carry private values. Of the running copy
+of an app, only a fingerprint is kept. Left out: `http.*`, because requests are counted from traces;
+`system.*`, because it is about the whole computer; and what OpenTelemetry measures about itself.
+
+| Kind | Example | Graph |
+|---|---|---|
+| `LEVEL` | Memory in use | Mean of the copies of the app |
+| `COUNTER` | Orders created | Growth per minute. A restart starts again at zero |
+| `AVERAGE` | Length of a pause | Sum divided by count |
+
+Rows are kept for 30 days in the ClickHouse table `metrics`. A repeated measurement replaces itself.
+Every app has a ready-made dashboard, which the desktop app builds from the platform. Own dashboards
+are in PostgreSQL and can mix graphs of several apps.
+
+## Alerts
+
+Rules are in PostgreSQL. Every 30 seconds the telemetry worker compares the last 5 minutes of each
+app with its limits:
+
+- `SLOW`: the time that 95 of 100 requests stay under. For React apps, page loads.
+- `FAILING`: the share of failed requests. For React apps, the requests they send.
+
+Fewer than 5 requests never start an alert, and end an open one. A rule has at most one open alert
+(unique index), so two workers do not notify twice. Start and end are written to the outbox in the
+same transaction and reach the desktop app the same way as issues. The desktop app always shows them,
+unless notifications are off. While ClickHouse is stopped nothing is checked, and open alerts stay open.
 
 ## Desktop app
 Tauri and React with the TX Navigator theme and components. The access token stays in the system

@@ -1,6 +1,7 @@
 package com.tradexpress.monitor.service;
 
 import com.tradexpress.monitor.config.MonitorProperties;
+import com.tradexpress.monitor.repository.AlertRepository;
 import com.tradexpress.monitor.repository.EventRepository;
 import java.time.Clock;
 import java.time.Duration;
@@ -13,8 +14,8 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * Deletes old events. Issues and their counts stay. It runs shortly after each start and then
- * daily, because a laptop is often off at a fixed hour.
+ * Deletes old events and alerts. Issues and their counts stay. It runs shortly after each start and
+ * then daily, because a laptop is often off at a fixed hour.
  */
 @Component
 @Profile("worker")
@@ -23,11 +24,14 @@ public class RetentionJob {
   private static final int BATCH = 5_000;
 
   private final EventRepository events;
+  private final AlertRepository alerts;
   private final Duration retention;
   private final Clock clock;
 
-  public RetentionJob(EventRepository events, MonitorProperties properties, Clock clock) {
+  public RetentionJob(
+      EventRepository events, AlertRepository alerts, MonitorProperties properties, Clock clock) {
     this.events = events;
+    this.alerts = alerts;
     this.retention = Duration.ofDays(properties.retentionDays());
     this.clock = clock;
   }
@@ -35,6 +39,7 @@ public class RetentionJob {
   @Scheduled(initialDelay = 1, fixedDelay = 24 * 60, timeUnit = TimeUnit.MINUTES)
   public void deleteOldEvents() {
     Instant limit = clock.instant().minus(retention);
+    alerts.deleteEndedBefore(limit);
     long total = 0;
     int deleted;
     do {

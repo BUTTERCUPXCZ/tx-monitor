@@ -23,7 +23,7 @@ public class SecurityConfig {
             requests
                 .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR)
                 .permitAll()
-                .requestMatchers("/health/**", "/v1/logs", "/v1/traces")
+                .requestMatchers("/health/**", "/v1/logs", "/v1/traces", "/v1/metrics")
                 .permitAll()
                 .anyRequest()
                 .authenticated())

@@ -41,12 +41,12 @@ public class OutboxPublisher {
     try {
       CompletableFuture.allOf(
               entries.stream()
-                  .map(e -> kafka.send(Topics.ISSUES, Long.toString(e.issueId()), e.payload()))
+                  .map(e -> kafka.send(Topics.ISSUES, Long.toString(e.messageKey()), e.payload()))
                   .toArray(CompletableFuture[]::new))
           .get(CONFIRM_SECONDS, TimeUnit.SECONDS);
       outbox.delete(entries.stream().map(OutboxRepository.Entry::id).toList());
     } catch (ExecutionException | TimeoutException | KafkaException e) {
-      log.warn("Issue changes wait in the outbox because Kafka did not confirm them");
+      log.warn("Changes wait in the outbox because Kafka did not confirm them");
     }
   }
 }

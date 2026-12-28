@@ -1,10 +1,12 @@
-import { AlertTriangle, Folder, LayoutLeft, Moon01, Settings01, Sun, XClose } from '@untitledui/icons'
+import { useQuery } from '@tanstack/react-query'
+import { AlertTriangle, BarChartSquare02, Bell01, File06, Folder, LayoutLeft, LineChartUp01, Moon01, Settings01, Sun, XClose } from '@untitledui/icons'
 import type { ReactNode } from 'react'
 import { NavButton } from '@/components/application/app-navigation/nav-button'
 import { Dialog, Modal, ModalOverlay } from '@/components/application/modals/modal'
 import { IconButton } from '@/components/base/buttons/icon-button'
 import { navigate } from '@/hooks/use-route'
 import { useIsMobile } from '@/hooks/use-is-mobile'
+import { api } from '@/lib/api'
 import type { Route } from '@/lib/route'
 import { cx } from '@/utils/cx'
 
@@ -44,6 +46,8 @@ export function Sidebar(props: SidebarProps) {
 }
 
 function SidebarContent({ route, live, dark, onToggleTheme, onClose, close }: SidebarProps & { close: ReactNode }) {
+  const rules = useQuery({ queryKey: ['alert-rules'], queryFn: api.alertRules })
+  const firing = rules.data?.filter((rule) => rule.firingSince !== null).length ?? 0
   const go = (target: Route) => () => {
     navigate(target)
     onClose()
@@ -60,6 +64,10 @@ function SidebarContent({ route, live, dark, onToggleTheme, onClose, close }: Si
       <nav aria-label="Main menu" className="min-h-0 flex-1 overflow-y-auto px-3 pt-2 pb-4">
         <ul className="flex flex-col">
           <li className="py-px"><NavButton icon={AlertTriangle} current={route.view === 'issues' || route.view === 'issue'} onPress={go({ view: 'issues' })}>Issues</NavButton></li>
+          <li className="py-px"><NavButton icon={LineChartUp01} current={route.view === 'performance' || route.view === 'trace'} onPress={go({ view: 'performance' })}>Performance</NavButton></li>
+          <li className="py-px"><NavButton icon={BarChartSquare02} current={route.view === 'dashboards'} onPress={go({ view: 'dashboards' })}>Dashboards</NavButton></li>
+          <li className="py-px"><NavButton icon={Bell01} detail={firing > 0 && `${firing} active now`} current={route.view === 'alerts'} onPress={go({ view: 'alerts' })}>Alerts</NavButton></li>
+          <li className="py-px"><NavButton icon={File06} current={route.view === 'logs'} onPress={go({ view: 'logs' })}>Logs</NavButton></li>
           <li className="py-px"><NavButton icon={Folder} current={route.view === 'projects'} onPress={go({ view: 'projects' })}>Projects</NavButton></li>
           <li className="py-px"><NavButton icon={Settings01} current={route.view === 'settings'} onPress={go({ view: 'settings' })}>Settings</NavButton></li>
         </ul>

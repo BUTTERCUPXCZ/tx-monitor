@@ -1,4 +1,4 @@
-//! Keeps the live connection open and passes issue changes to the page.
+//! Keeps the live connection open and passes issue and alert changes to the page.
 
 use std::{
     sync::atomic::{AtomicBool, Ordering},
@@ -12,7 +12,7 @@ use tokio::{sync::Notify, time::timeout};
 
 use crate::{
     api::ApiClient,
-    notify::Notifier,
+    notify::{self, Notifier},
     settings::SettingsStore,
     token::TokenStore,
 };
@@ -44,6 +44,22 @@ pub struct IssueChange {
     pub kind: String,
     pub issue_id: i64,
     pub title: String,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AlertChange {
+    pub kind: String,
+    pub rule_id: i64,
+    pub title: String,
+}
+
+/// Issues and alerts share one connection. Their ids have different names.
+#[derive(Debug, Deserialize)]
+#[serde(untagged)]
+enum Change {
+    Issue(IssueChange),
+    Alert(AlertChange),
 }
 
 pub fn reconnect(app: &AppHandle) {
@@ -86,10 +102,17 @@ async fn listen(app: &AppHandle, notifier: &mut Notifier) {
         for line in lines.add(&chunk) {
             let change = line
                 .strip_prefix("data:")
-                .and_then(|data| serde_json::from_str::<IssueChange>(data).ok());
-            if let Some(change) = change {
-                let _ = app.emit("issue-changed", &change);
-                notifier.issue_changed(app, &change);
+                .and_then(|data| serde_json::from_str::<Change>(data).ok());
+            match change {
+                Some(Change::Issue(change)) => {
+                    let _ = app.emit("issue-changed", &change);
+                    notifier.issue_changed(app, &change);
+                }
+                Some(Change::Alert(change)) => {
+                    let _ = app.emit("alert-changed", &change);
+                    notify::alert_changed(app, &change);
+                }
+                None => {}
             }
         }
     }
@@ -136,8 +159,16 @@ mod tests {
     fn reads_the_server_format() {
         let text = r#"{"type":"issue.changed","version":1,"kind":"CREATED","issueId":7,"projectId":1,
             "title":"No rate","level":"ERROR","eventCount":1,"at":"2026-12-28T05:00:00Z"}"#;
-        let change: IssueChange = serde_json::from_str(text).unwrap();
+        let Change::Issue(change) = serde_json::from_str(text).unwrap() else { panic!() };
         assert_eq!((change.kind.as_str(), change.issue_id), ("CREATED", 7));
-        assert!(serde_json::from_str::<IssueChange>("{}").is_err());
+        assert!(serde_json::from_str::<Change>("{}").is_err());
+    }
+
+    #[test]
+    fn reads_alerts() {
+        let text = r#"{"type":"alert.changed","version":1,"kind":"STARTED","ruleId":3,"projectId":1,
+            "title":"Orders is slow","at":"2026-12-28T05:00:00Z"}"#;
+        let Change::Alert(change) = serde_json::from_str(text).unwrap() else { panic!() };
+        assert_eq!((change.kind.as_str(), change.rule_id), ("STARTED", 3));
     }
 }

@@ -35,6 +35,9 @@ After an update of this package, build it again, run `pnpm install` in your app,
   errors, so report them there: `new QueryClient({ queryCache: new QueryCache({ onError: captureError }) })`.
 - With each error: the page, the React components (development builds only) and the last 20 steps
   (clicks, pages, requests).
+- For the performance graphs: how long each page load and each request took, with its address (without
+  query and IDs) and status. Turn this off with `performance: false`. A change of page inside the app,
+  without a new load, is not measured yet.
 
 At most 30 errors a minute are sent from one page.
 

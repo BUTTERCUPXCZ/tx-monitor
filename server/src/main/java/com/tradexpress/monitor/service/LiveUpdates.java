@@ -30,9 +30,9 @@ public class LiveUpdates {
     return client;
   }
 
-  public void send(String issueChange) {
+  public void send(String change) {
     for (SseEmitter client : clients) {
-      send(client, SseEmitter.event().name("issue").data(issueChange, MediaType.APPLICATION_JSON));
+      send(client, SseEmitter.event().name("change").data(change, MediaType.APPLICATION_JSON));
     }
   }
 

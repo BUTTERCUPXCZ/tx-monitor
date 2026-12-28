@@ -1,5 +1,6 @@
 package com.example.sample;
 
+import java.util.concurrent.ThreadLocalRandom;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.web.bind.annotation.CrossOrigin;
@@ -15,6 +16,18 @@ public class QuoteController {
   @GetMapping("/quote")
   public String quote() {
     throw new IllegalStateException("No rate for route CN-PH");
+  }
+
+  /** Usually fast, sometimes slow, as an overloaded service. */
+  @GetMapping("/slow")
+  public String slow() throws InterruptedException {
+    boolean overloaded = ThreadLocalRandom.current().nextInt(4) == 0;
+    if (overloaded) {
+      log.warn("The rate service is overloaded, this will take longer");
+    }
+    Thread.sleep(overloaded ? 1500 : ThreadLocalRandom.current().nextInt(50, 400));
+    log.info("Calculated a rate for the customer maria@example.com");
+    return "This took a while";
   }
 
   @GetMapping("/logged")

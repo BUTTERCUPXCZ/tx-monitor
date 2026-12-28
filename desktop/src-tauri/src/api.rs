@@ -94,10 +94,12 @@ async fn read(answer: Response) -> Result<Value, ApiError> {
     if !answer.status().is_success() {
         return Err(failure(answer).await);
     }
-    if answer.status() == StatusCode::NO_CONTENT {
+    let unreadable = || ApiError::new(0, "The server sent an answer we cannot read");
+    let body = answer.bytes().await.map_err(|_| unreadable())?;
+    if body.is_empty() {
         return Ok(Value::Null);
     }
-    answer.json().await.map_err(|_| ApiError::new(0, "The server sent an answer we cannot read"))
+    serde_json::from_slice(&body).map_err(|_| unreadable())
 }
 
 async fn failure(answer: Response) -> ApiError {
@@ -116,7 +118,23 @@ async fn failure(answer: Response) -> ApiError {
 
 #[cfg(test)]
 mod tests {
-    use super::address;
+    use serde_json::{Value, json};
+    use tauri::{async_runtime::block_on, http};
+
+    use super::{address, read};
+
+    fn answer(status: u16, body: &'static str) -> reqwest::Response {
+        http::Response::builder().status(status).body(body).unwrap().into()
+    }
+
+    #[test]
+    fn reads_answers_with_and_without_content() {
+        assert_eq!(block_on(read(answer(201, ""))).unwrap(), Value::Null);
+        assert_eq!(block_on(read(answer(204, ""))).unwrap(), Value::Null);
+        assert_eq!(block_on(read(answer(200, "[1]"))).unwrap(), json!([1]));
+        assert!(block_on(read(answer(200, "<html>"))).is_err());
+        assert!(block_on(read(answer(404, ""))).is_err());
+    }
 
     #[test]
     fn only_reaches_the_api() {

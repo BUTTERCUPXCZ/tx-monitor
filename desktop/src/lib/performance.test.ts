@@ -1,0 +1,32 @@
+import { expect, it } from 'vitest'
+import { DEFAULT_PERFORMANCE, duration, evenTicks, percent, requestQuery, share } from './performance'
+
+it('writes times shortly', () => {
+  expect([0, 0.04, 0.44, 85.4, 1_250, 90_000].map(duration)).toEqual(['0 ms', '<0.1 ms', '0.4 ms', '85 ms', '1.25 s', '1.5 min'])
+})
+
+it('makes even scales', () => {
+  expect(evenTicks(1_510)).toEqual([0, 500, 1_000, 1_500, 2_000])
+  expect(evenTicks(10)).toEqual([0, 5, 10])
+  expect(evenTicks(1).at(-1)).toBe(1)
+})
+
+it('writes shares, also of nothing', () => {
+  expect(percent(share(1, 30))).toBe('3.3%')
+  expect(percent(share(0, 0))).toBe('0%')
+})
+
+it('asks for the selected moment and endpoint', () => {
+  const query = new URLSearchParams(
+    requestQuery({ ...DEFAULT_PERFORMANCE, endpoint: 'GET /a?b', moment: { from: 0, to: 60_000 } }, 3, 'SERVER'),
+  )
+  expect(query.get('from')).toBe('1970-01-01T00:00:00.000Z')
+  expect(query.get('to')).toBe('1970-01-01T00:01:00.000Z')
+  expect(query.get('endpoint')).toBe('GET /a?b')
+})
+
+it('asks for the whole period without a moment', () => {
+  const query = new URLSearchParams(requestQuery(DEFAULT_PERFORMANCE, 3, 'PAGE', 3_600_000))
+  expect(query.get('from')).toBe('1970-01-01T00:00:00.000Z')
+  expect(query.has('endpoint')).toBe(false)
+})

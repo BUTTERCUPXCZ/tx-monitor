@@ -17,7 +17,7 @@ class PrivacyFilterTest {
   private static final String SPAN = "b7ad6b7169203331";
 
   private final PrivacyFilter filter =
-      new PrivacyFilter(new TextMasker(), Clock.fixed(NOW, ZoneOffset.UTC));
+      new PrivacyFilter(new AttributeFilter(new TextMasker()), Clock.fixed(NOW, ZoneOffset.UTC));
 
   @Test
   void keepsOnlyApprovedAttributes() {

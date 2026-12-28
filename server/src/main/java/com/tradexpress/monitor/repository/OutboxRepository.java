@@ -15,18 +15,18 @@ public class OutboxRepository {
     this.jdbc = jdbc;
   }
 
-  public record Entry(long id, long issueId, String payload) {}
+  public record Entry(long id, long messageKey, String payload) {}
 
-  public void add(long issueId, String payload) {
-    jdbc.sql("INSERT INTO outbox (issue_id, payload) VALUES (?, ?)")
-        .params(issueId, payload)
+  public void add(long messageKey, String payload) {
+    jdbc.sql("INSERT INTO outbox (message_key, payload) VALUES (?, ?)")
+        .params(messageKey, payload)
         .update();
   }
 
   /** Locks the oldest entries until the transaction ends; other workers skip them. */
   public List<Entry> lockNext(int limit) {
     return jdbc.sql(
-            "SELECT id, issue_id, payload FROM outbox ORDER BY id LIMIT ? FOR UPDATE SKIP LOCKED")
+            "SELECT id, message_key, payload FROM outbox ORDER BY id LIMIT ? FOR UPDATE SKIP LOCKED")
         .param(limit)
         .query(Entry.class)
         .list();

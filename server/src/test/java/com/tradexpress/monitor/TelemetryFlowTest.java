@@ -1,0 +1,175 @@
+package com.tradexpress.monitor;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
+import static org.awaitility.Awaitility.await;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+import org.junit.jupiter.api.Test;
+import org.springframework.test.context.TestPropertySource;
+import tools.jackson.databind.JsonNode;
+
+/**
+ * Sends known traffic through the API, Kafka and ClickHouse, and checks the numbers of the page.
+ */
+@TestPropertySource(
+    properties = {
+      "tx-monitor.telemetry.spans-per-day=500",
+      "tx-monitor.bootstrap[0].name=Orders",
+      "tx-monitor.bootstrap[0].platform=SPRING_BOOT",
+      "tx-monitor.bootstrap[0].key=txm_0000000000000000000000000000000a",
+      "tx-monitor.bootstrap[1].name=Limited",
+      "tx-monitor.bootstrap[1].platform=SPRING_BOOT",
+      "tx-monitor.bootstrap[1].key=txm_0000000000000000000000000000000b",
+      "tx-monitor.bootstrap[2].name=Broken",
+      "tx-monitor.bootstrap[2].platform=SPRING_BOOT",
+      "tx-monitor.bootstrap[2].key=txm_0000000000000000000000000000000c",
+      "tx-monitor.bootstrap[3].name=Logging",
+      "tx-monitor.bootstrap[3].platform=SPRING_BOOT",
+      "tx-monitor.bootstrap[3].key=txm_0000000000000000000000000000000d"
+    })
+class TelemetryFlowTest extends TelemetryTestBase {
+  @Test
+  void calculatesTheNumbersOfKnownTrafficAndCountsRepeatsOnce() {
+    // 100 requests of 1 to 100 ms, every tenth failed, all sent twice.
+    String body =
+        spans(
+            IntStream.rangeClosed(1, 100)
+                .mapToObj(i -> span(id(i), i, i % 10 == 0 ? 500 : 200, "/quotes"))
+                .collect(Collectors.joining(",")));
+    assertThat(send('a', body)).isEqualTo(200);
+    assertThat(send('a', body)).isEqualTo(200);
+    String slow = id(900);
+    send('a', spans(span(slow, 2_000, 200, "/slow")));
+
+    JsonNode view = awaitCount("Orders", 101);
+    assertThat(view.get("total").get("failed").asInt()).isEqualTo(10);
+    assertThat(view.get("points")).hasSize(60);
+    int inGraph = 0;
+    for (JsonNode point : view.get("points")) {
+      inGraph += point.get("count").asInt();
+    }
+    assertThat(inGraph).isEqualTo(101);
+    assertThat(view.get("endpoints").get(0).get("endpoint").asString()).isEqualTo("GET /slow");
+    JsonNode quotes = view.get("endpoints").get(1);
+    assertThat(quotes.get("typicalMs").asDouble()).isCloseTo(50, within(2.0));
+    assertThat(quotes.get("slowMs").asDouble()).isCloseTo(95, within(2.0));
+
+    String period =
+        "&kind=SERVER&from=" + Instant.now().minusSeconds(3600) + "&to=" + Instant.now();
+    JsonNode slowest = get("/performance/requests?projectId=" + project("Orders") + period);
+    assertThat(slowest).hasSize(50);
+    assertThat(slowest.get(0).get("traceId").asString()).isEqualTo(slow);
+    assertThat(get("/performance/requests?failedOnly=true&projectId=" + project("Orders") + period))
+        .hasSize(10);
+  }
+
+  @Test
+  void savesNoMoreThanTheDailyLimit() {
+    String many =
+        IntStream.range(0, 600)
+            .mapToObj(i -> span(id(10_000 + i), 5, 200, "/many"))
+            .collect(Collectors.joining(","));
+    assertThat(sendForText('b', spans(many))).contains("\"rejectedSpans\": \"100\"");
+    awaitCount("Limited", 500);
+  }
+
+  @Test
+  void waitsForClickHouseAndDeletesWithTheProject() {
+    CLICKHOUSE.getDockerClient().pauseContainerCmd(CLICKHOUSE.getContainerId()).exec();
+    try {
+      assertThat(send('c', spans(span(id(1), 5, 200, "/late")))).isEqualTo(200);
+      assertThat(send('c', logs(logRecord("still works", 0, 17)), "/v1/logs")).isEqualTo(200);
+      await()
+          .atMost(Duration.ofSeconds(15))
+          .until(() ->
+              jdbc.sql("SELECT count(*) FROM events WHERE message = 'still works'")
+                      .query(Integer.class)
+                      .single()
+                  == 1);
+    } finally {
+      CLICKHOUSE.getDockerClient().unpauseContainerCmd(CLICKHOUSE.getContainerId()).exec();
+    }
+    long project = project("Broken");
+    awaitCount("Broken", 1);
+    assertThat(get("/traces/" + id(1)).get("steps").size()).isPositive();
+    assertThat(call("DELETE", "/api/v1/projects/" + project).statusCode()).isEqualTo(204);
+    await()
+        .atMost(Duration.ofSeconds(10))
+        .until(() -> overview(project).get("total").get("count").asInt() == 0);
+  }
+
+  @Test
+  void savesLogsOnlyAfterTheProjectTurnsThemOn() {
+    long project = project("Logging");
+    assertThat(send('d', logs(logRecord("before", 0, 9)), "/v1/logs")).isEqualTo(200);
+    String on = "{\"name\":\"Logging\",\"appPackages\":[],\"storeLogs\":true}";
+    send("PATCH", "/projects/" + project, on, 200);
+    String many =
+        IntStream.range(0, 120)
+            .mapToObj(i -> logRecord("Line " + i + (i == 7 ? " 100%_\\\\n 'x'" : ""), i, 9))
+            .collect(Collectors.joining(","));
+    String body = logs(many + "," + logRecord("Disk is full", 200, 17));
+    assertThat(send('d', body, "/v1/logs")).isEqualTo(200);
+    assertThat(send('d', body, "/v1/logs")).isEqualTo(200);
+
+    String all = "/logs?range=HOUR&projectId=" + project;
+    await().atMost(Duration.ofSeconds(20)).until(() -> get(all).size() == 100);
+    JsonNode first = get(all);
+    assertThat(first.get(0).get("message").asString()).isEqualTo("Disk is full");
+    JsonNode last = first.get(99);
+    String next =
+        "&before=" + last.get("loggedAt").asString() + "&beforeId=" + last.get("id").asString();
+    assertThat(get(all + next)).hasSize(21);
+    assertThat(get(all + "&level=WARNING")).hasSize(1);
+    assertThat(get(all + "&q=LINE%2011")).hasSize(11);
+    assertThat(get(all + "&q=100%25_%5Cn%20%27x%27")).hasSize(1);
+    assertThat(get(all + "&q=before")).isEmpty();
+    assertThat(get(all + "&traceId=" + id(77))).hasSize(100);
+    assertThat(get(all + "&traceId=" + id(78))).isEmpty();
+  }
+
+  @Test
+  void refusesBadQuestions() {
+    assertThat(call("GET", "/api/v1/traces/nonsense").statusCode()).isEqualTo(400);
+    assertThat(call("GET", "/api/v1/traces/" + "f".repeat(32)).statusCode()).isEqualTo(404);
+    assertThat(call("GET", "/api/v1/performance?projectId=1&kind=X&range=HOUR").statusCode())
+        .isEqualTo(400);
+  }
+
+  private JsonNode awaitCount(String name, int count) {
+    long project = project(name);
+    await()
+        .atMost(Duration.ofSeconds(40))
+        .until(() -> overview(project).get("total").get("count").asInt() == count);
+    return overview(project);
+  }
+
+  private JsonNode overview(long project) {
+    return get("/performance?kind=SERVER&range=HOUR&projectId=" + project);
+  }
+
+  private static String logs(String records) {
+    return "{\"resourceLogs\":[{\"scopeLogs\":[{\"logRecords\":[" + records + "]}]}]}";
+  }
+
+  private static String logRecord(String text, int order, int severity) {
+    long time = (System.currentTimeMillis() / 60_000 * 60_000 - 60_000 + order) * 1_000_000;
+    return """
+    {"timeUnixNano":"%d","severityNumber":%d,"body":{"stringValue":"%s"},
+     "traceId":"%s","spanId":"0000000000000001"}\
+    """
+        .formatted(time, severity, text, id(77));
+  }
+
+  private int send(char key, String body) {
+    return send(key, body, "/v1/traces");
+  }
+
+  private String sendForText(char key, String body) {
+    return post(key, body, "/v1/traces").body();
+  }
+}

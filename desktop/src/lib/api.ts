@@ -1,6 +1,28 @@
 import { type IssueFilters, toQuery } from './issue-query'
 import { request } from './native'
-import type { EventDetail, EventSummary, FilterOptions, Issue, IssueStatus, Page, Platform, Project } from './types'
+import type { Range } from './performance'
+import type {
+  Alert,
+  AlertKind,
+  AlertRule,
+  Chart,
+  Dashboard,
+  EventDetail,
+  EventSummary,
+  FilterOptions,
+  Issue,
+  IssueStatus,
+  Log,
+  Metric,
+  MetricInfo,
+  Page,
+  Performance,
+  Platform,
+  Project,
+  RequestKind,
+  RequestSummary,
+  Trace,
+} from './types'
 
 export const EVENTS_PER_LOAD = 50
 
@@ -13,12 +35,36 @@ export const api = {
     request<EventSummary[]>('GET', `/issues/${issueId}/events?limit=${EVENTS_PER_LOAD}${before ? `&before=${before}` : ''}`),
   event: (id: number) => request<EventDetail>('GET', `/events/${id}`),
   related: (id: number) => request<EventSummary[]>('GET', `/events/${id}/related`),
+  performance: (projectId: number, kind: RequestKind, range: Range) =>
+    request<Performance>('GET', `/performance?projectId=${projectId}&kind=${kind}&range=${range}`),
+  /** The query comes from requestQuery. */
+  requests: (query: string) => request<RequestSummary[]>('GET', `/performance/requests?${query}`),
+  trace: (traceId: string) => request<Trace>('GET', `/traces/${traceId}`),
+  /** The query comes from logQuery. */
+  logs: (query: string) => request<Log[]>('GET', `/logs?${query}`),
+  /** Logs of one request, oldest first. */
+  requestLogs: async (traceId: string) => (await request<Log[]>('GET', `/logs?range=WEEK&traceId=${traceId}`)).reverse(),
+  metricNames: (projectId: number) => request<MetricInfo[]>('GET', `/metrics/names?projectId=${projectId}`),
+  metric: (projectId: number, metric: string, range: Range) =>
+    request<Metric>('GET', `/metrics?${new URLSearchParams({ projectId: String(projectId), metric, range })}`),
+  dashboards: () => request<Dashboard[]>('GET', '/dashboards'),
+  createDashboard: (name: string, charts: Chart[]) => request<Dashboard>('POST', '/dashboards', { name, charts }),
+  updateDashboard: ({ id, name, charts }: Dashboard) => request<Dashboard>('PATCH', `/dashboards/${id}`, { name, charts }),
+  deleteDashboard: (id: number) => request<null>('DELETE', `/dashboards/${id}`),
+  alertRules: () => request<AlertRule[]>('GET', '/alert-rules'),
+  createAlertRule: (projectId: number, kind: AlertKind, threshold: number) =>
+    request<null>('POST', '/alert-rules', { projectId, kind, threshold }),
+  updateAlertRule: ({ id, threshold, active }: Pick<AlertRule, 'id' | 'threshold' | 'active'>) =>
+    request<null>('PATCH', `/alert-rules/${id}`, { threshold, active }),
+  deleteAlertRule: (id: number) => request<null>('DELETE', `/alert-rules/${id}`),
+  /** The newest 50. */
+  alerts: () => request<Alert[]>('GET', '/alerts'),
   filters: () => request<FilterOptions>('GET', '/filters'),
   status: () => request<{ failedEvents: number }>('GET', '/status'),
   projects: () => request<Project[]>('GET', '/projects'),
   createProject: (name: string, platform: Platform) => request<Project>('POST', '/projects', { name, platform }),
-  updateProject: (id: number, name: string, appPackages: string[]) =>
-    request<Project>('PATCH', `/projects/${id}`, { name, appPackages }),
+  updateProject: ({ id, name, appPackages, storeLogs }: Omit<Project, 'platform' | 'keys'>) =>
+    request<Project>('PATCH', `/projects/${id}`, { name, appPackages, storeLogs }),
   deleteProject: (id: number) => request<null>('DELETE', `/projects/${id}`),
   addKey: (projectId: number) => request<Project>('POST', `/projects/${projectId}/keys`),
   setKeyActive: (keyId: number, active: boolean) => request<null>('PATCH', `/keys/${keyId}`, { active }),

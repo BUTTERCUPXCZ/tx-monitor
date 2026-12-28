@@ -8,11 +8,17 @@ x-server: &server
     postgres: { condition: service_healthy }
     kafka: { condition: service_healthy }
 
+# Uses the image that the api service builds. Two builds of one image at once can fail.
+x-built: &built
+  pull_policy: never
+
 x-server-env: &server-env
   SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/txmonitor
   SPRING_DATASOURCE_USERNAME: txmonitor
   SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?run scripts/setup-dev.sh first}
   SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+  TX_MONITOR_TELEMETRY_URL: http://clickhouse:8123
+  TX_MONITOR_TELEMETRY_PASSWORD: ${CLICKHOUSE_PASSWORD:?run scripts/setup-dev.sh first}
   LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
   JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=60
 
@@ -62,6 +68,27 @@ services:
       start_period: 10s
       start_interval: 2s
 
+  # Stores performance data. Errors do not need it, so nothing waits for it to start.
+  clickhouse:
+    build: ./clickhouse
+    image: tx-monitor-clickhouse
+    restart: unless-stopped
+    environment:
+      CLICKHOUSE_USER: txmonitor
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?run scripts/setup-dev.sh first}
+    ports: ["127.0.0.1:8123:8123"]
+    volumes:
+      - clickhouse-data:/var/lib/clickhouse
+    ulimits: { nofile: 262144 }
+    mem_limit: 1536m
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8123/ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+      start_interval: 1s
+
   api:
     <<: *server
     build: ./server
@@ -89,14 +116,21 @@ services:
       start_interval: 2s
 
   worker:
-    <<: *server
-    # Uses the image that the api service builds. Two builds of one image at once can fail.
-    pull_policy: never
+    <<: [*server, *built]
     environment:
       <<: *server-env
       SPRING_PROFILES_ACTIVE: worker
     healthcheck: *health
 
+  # Separate from the worker, so heavy traffic never delays errors.
+  telemetry:
+    <<: [*server, *built]
+    environment:
+      <<: *server-env
+      SPRING_PROFILES_ACTIVE: telemetry
+    healthcheck: *health
+
 volumes:
   postgres-data:
   kafka-data:
+  clickhouse-data:

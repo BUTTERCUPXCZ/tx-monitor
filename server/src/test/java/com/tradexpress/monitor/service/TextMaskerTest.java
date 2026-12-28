@@ -27,6 +27,8 @@ class TextMaskerTest {
         "Authorization failed: Bearer abcdefgh12345|Authorization failed: Bearer [token]",
         "GET https://a.example/x?user=5 failed|GET https://a.example/x failed",
         "at https://a.example/x.js?t=1:10:5|at https://a.example/x.js:10:5",
+        "\"GET /users?name=ana HTTP/1.1\" 200|\"GET /users HTTP/1.1\" 200",
+        "Login from 203.0.113.9:5521.|Login from [ip]:5521.",
         "postgres://bob:pw@db/app|postgres://db/app",
         "Order 0b1f8a52-93c4-4d8e-a1f0-5d2c7b9e6f30 missing|Order [id] missing",
       })
@@ -41,6 +43,8 @@ class TextMaskerTest {
         "at com.acme.Shop$1.run(Shop.java:7)",
         "at com.acme.Quote$$SpringCGLIB$$0.quote(<generated>)",
         "at com.example.App.run(App.java:1234)",
+        "Connection to 127.0.0.1:5432 or 192.168.1.20 refused",
+        "Started version 3.5.12",
         "Index 5 out of bounds for length 3",
         "File \"/app/main.py\", line 42, in quote",
       })

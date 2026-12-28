@@ -20,7 +20,7 @@ export function DeleteProjectDialog({ project, onClose }: { project: Project; on
   return (
     <FormDialog
       title={`Delete ${project.name}?`}
-      description="This also deletes its keys, issues and errors. It cannot be undone."
+      description="This also deletes its keys, issues, errors, alerts and measurements. It cannot be undone."
       submitLabel="Delete project"
       destructive
       canSubmit={typed === project.name}

@@ -24,6 +24,18 @@
   --ease-out: cubic-bezier(0.2, 0, 0, 1);
 }
 
+/* Graph colours, checked for colour blindness against the card colour of each theme. */
+:root {
+  --chart-main: #257de0;
+  --chart-second: #f47230;
+  --chart-failed: #dc3c3d;
+}
+.dark {
+  --chart-main: #338ced;
+  --chart-second: #e76624;
+  --chart-failed: #dc3c3d;
+}
+
 @layer base {
   * {
     @apply border-secondary;

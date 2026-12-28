@@ -10,6 +10,7 @@ import { api } from '@/lib/api'
 import type { Platform, Project } from '@/lib/types'
 import { DeleteProjectDialog } from './DeleteProjectDialog'
 import { KeysCard } from './KeysCard'
+import { LogsCard } from './LogsCard'
 import { SetupGuide } from './SetupGuide'
 
 const CODE_EXAMPLE: Record<Platform, string> = { REACT: '/src/', SPRING_BOOT: 'com.tradexpress.shop', FASTAPI: 'app' }
@@ -28,6 +29,7 @@ export function ProjectPanel({ project }: { project: Project }) {
       <TabPanel id="keys"><KeysCard project={project} /></TabPanel>
       <TabPanel id="settings" className="flex flex-col gap-5">
         <ProjectForm project={project} />
+        <LogsCard project={project} />
         <DeleteCard project={project} />
       </TabPanel>
     </Tabs>
@@ -39,7 +41,7 @@ function DeleteCard({ project }: { project: Project }) {
   return (
     <Card
       title="Delete this project"
-      description="Also deletes its keys, issues and errors."
+      description="Also deletes its keys, issues, errors, performance data and logs."
       actions={<Button color="secondary-destructive" iconLeading={Trash01} onPress={() => setDeleting(true)}>Delete project</Button>}
     >
       <div className="pb-1" />
@@ -53,7 +55,7 @@ function ProjectForm({ project }: { project: Project }) {
   const [packages, setPackages] = useState(project.appPackages.join(', '))
   const client = useQueryClient()
   const save = useMutation({
-    mutationFn: () => api.updateProject(project.id, name.trim(), toList(packages)),
+    mutationFn: () => api.updateProject({ ...project, name: name.trim(), appPackages: toList(packages) }),
     onSuccess: () => client.invalidateQueries(),
   })
   const changed = name.trim() !== project.name || toList(packages).join() !== project.appPackages.join()

@@ -4,13 +4,19 @@ import com.tradexpress.monitor.dto.ProjectRequest;
 import com.tradexpress.monitor.dto.ProjectUpdate;
 import com.tradexpress.monitor.dto.ProjectView;
 import com.tradexpress.monitor.exception.NotFoundException;
+import com.tradexpress.monitor.exception.TelemetryException;
 import com.tradexpress.monitor.model.Project;
 import com.tradexpress.monitor.model.ProjectKey;
+import com.tradexpress.monitor.repository.LogRepository;
+import com.tradexpress.monitor.repository.MetricRepository;
 import com.tradexpress.monitor.repository.ProjectKeyRepository;
 import com.tradexpress.monitor.repository.ProjectRepository;
+import com.tradexpress.monitor.repository.SpanRepository;
 import java.security.SecureRandom;
 import java.util.HexFormat;
 import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Profile;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -20,18 +26,30 @@ import org.springframework.transaction.annotation.Transactional;
 @Profile("api")
 @Transactional
 public class ProjectService {
+  private static final Logger log = LoggerFactory.getLogger(ProjectService.class);
   private static final int KEY_BYTES = 16;
 
   private final ProjectRepository projects;
   private final ProjectKeyRepository keys;
   private final ProjectKeyService knownKeys;
+  private final SpanRepository spans;
+  private final LogRepository logs;
+  private final MetricRepository metrics;
   private final SecureRandom random = new SecureRandom();
 
   public ProjectService(
-      ProjectRepository projects, ProjectKeyRepository keys, ProjectKeyService knownKeys) {
+      ProjectRepository projects,
+      ProjectKeyRepository keys,
+      ProjectKeyService knownKeys,
+      SpanRepository spans,
+      LogRepository logs,
+      MetricRepository metrics) {
     this.projects = projects;
     this.keys = keys;
     this.knownKeys = knownKeys;
+    this.spans = spans;
+    this.logs = logs;
+    this.metrics = metrics;
   }
 
   @Transactional(readOnly = true)
@@ -50,15 +68,27 @@ public class ProjectService {
   public ProjectView update(long id, ProjectUpdate request) {
     Project project = find(id);
     project.update(request.name(), request.appPackages());
+    if (request.storeLogs() != null) {
+      project.setStoreLogs(request.storeLogs());
+    }
     projects.saveAndFlush(project);
+    forgetKeys(id);
     return view(project);
   }
 
-  /** Also deletes the project's keys, issues and events. */
+  /** Also deletes the project's keys, issues, events, alerts and all data in ClickHouse. */
   public void delete(long id) {
     find(id);
-    keys.findByProjectIdOrderById(id).forEach(key -> knownKeys.forget(key.getPublicKey()));
+    forgetKeys(id);
     projects.deleteWithContents(id);
+    try {
+      spans.deleteProject(id);
+      logs.deleteProject(id);
+      metrics.deleteProject(id);
+    } catch (TelemetryException e) {
+      // It can no longer be opened, and ClickHouse deletes it after the retention time.
+      log.warn("Data of project {} in ClickHouse stays for now: {}", id, e.getMessage());
+    }
   }
 
   public ProjectView addKey(long projectId) {
@@ -72,6 +102,10 @@ public class ProjectService {
     key.setActive(active);
     keys.saveAndFlush(key);
     knownKeys.forget(key.getPublicKey());
+  }
+
+  private void forgetKeys(long projectId) {
+    keys.findByProjectIdOrderById(projectId).forEach(key -> knownKeys.forget(key.getPublicKey()));
   }
 
   private Project find(long id) {
@@ -94,6 +128,7 @@ public class ProjectService {
         project.getName(),
         project.getPlatform(),
         project.getAppPackages(),
+        project.isStoreLogs(),
         keyViews);
   }
 }

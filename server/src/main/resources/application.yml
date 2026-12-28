@@ -41,6 +41,9 @@ management:
         ready:
           include: readinessState,db,kafka
 tx-monitor:
+  telemetry:
+    url: http://localhost:8123
+    username: txmonitor
   ingest:
     max-body-bytes: 4194304
     errors-per-minute: 300

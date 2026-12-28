@@ -27,6 +27,17 @@ export function timeAgo(iso: string, now = Date.now()): string {
 /** Date and time in the computer's own time zone. */
 export const fullTime = (iso: string) => exact.format(new Date(iso))
 
+const precise = new Intl.DateTimeFormat('en', {
+  month: 'short',
+  day: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+  second: '2-digit',
+})
+
+/** Short, but with seconds, to compare lines that are close together. */
+export const exactTime = (iso: string) => precise.format(new Date(iso))
+
 export const formatCount = (value: number) => number.format(value)
 
 /** Java types are long; the last part is what a developer looks for. */

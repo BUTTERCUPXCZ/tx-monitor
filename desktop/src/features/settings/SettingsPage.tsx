@@ -39,8 +39,8 @@ function SettingsForm({ settings }: { settings: Settings }) {
           <Checkbox
             isSelected={settings.notifications}
             onChange={(notifications) => save.mutate({ ...settings, notifications })}
-            label="Notify me about new issues and issues that come back"
-            hint="Only while TX Monitor is not the active window."
+            label="Notify me about alerts, new issues and issues that come back"
+            hint="Issues only while TX Monitor is not the active window. Alerts always."
           />
           <Checkbox
             isSelected={settings.closeToTray}

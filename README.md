@@ -1,30 +1,30 @@
 # TX Monitor
 
-Collects errors from frontend and backend apps through OpenTelemetry. Local MVP: errors
-are received, filtered, saved and grouped into issues, which the desktop app shows. React apps connect
-with [our package](packages/react/README.md), which links their errors to the backend error behind them.
+Collects errors and performance data from frontend and backend apps through OpenTelemetry. The desktop
+app groups errors into issues, shows graphs of how fast, busy and healthy each app is, searches
+their logs, and notifies you when an app is slow or fails often. React apps connect with [our package](packages/react/README.md), which links their errors to the backend error behind them.
 See [the technical design](docs/technical-design.md) and [the test report](docs/mvp-test-report.md).
 
 ## Start
 
 ```bash
 scripts/setup-dev.sh                # once, and after updates: creates or completes .env
-docker compose up -d --build --wait # Kafka, PostgreSQL, API and worker
+docker compose up -d --build --wait # databases, Kafka, API and workers
 ```
 
 Or run the Java parts directly in your terminal, without building the image:
 
 ```bash
-docker compose up -d --wait postgres kafka
+docker compose up -d --wait postgres kafka clickhouse
 scripts/run-server.sh api      # first terminal
-scripts/run-server.sh worker   # second terminal
+scripts/run-server.sh worker   # second terminal: errors, performance data, logs, metrics and alerts
 ```
 
 Then start the sample apps, each in its own terminal:
 
 ```bash
-examples/spring-boot/run.sh                          # http://localhost:8181/quote and /logged
-examples/fastapi/run.sh                              # http://localhost:8182/duty and /logged
+examples/spring-boot/run.sh                          # http://localhost:8181/quote, /slow and /logged
+examples/fastapi/run.sh                              # http://localhost:8182/duty, /slow and /logged
 (cd packages/react && pnpm install && pnpm build)    # once, and after changes to the package
 cd examples/react && pnpm install && pnpm dev        # http://localhost:5180
 ```
@@ -34,9 +34,10 @@ Open http://localhost:5180, press the buttons, wait about five seconds, then run
 
 | Port (localhost only) | Service |
 |---|---|
-| 8090 | API: `/v1/logs`, `/v1/traces`, `/health/live`, `/health/ready` |
+| 8090 | API: `/v1/logs`, `/v1/traces`, `/v1/metrics`, `/health/live`, `/health/ready` |
 | 5433 | PostgreSQL |
 | 9094 | Kafka |
+| 8123 | ClickHouse, for performance data, logs and metrics |
 
 ## Desktop app
 
@@ -64,12 +65,30 @@ Every `/api/v1` address needs the header `Authorization: Bearer <TXM_ACCESS_TOKE
 | `PATCH /issues` | Mark as fixed, ignore or reopen: `{"ids":[1],"status":"RESOLVED"}` |
 | `GET /issues/{id}`, `GET /issues/{id}/events` | One issue and its errors |
 | `GET /events/{id}`, `GET /events/{id}/related` | One error with its stack trace, and errors of the same trace |
+| `GET /performance?projectId=&kind=&range=` | Numbers for the graphs; `kind` is `PAGE`, `SERVER` or `CLIENT`, `range` is `HOUR`, `DAY`, `WEEK` or `MONTH` |
+| `GET /performance/requests` | The 50 slowest requests; filters `projectId`, `kind`, `from`, `to`, `endpoint`, `failedOnly` |
+| `GET /traces/{traceId}` | Every step and error of one request |
+| `GET /logs?range=` | 100 logs, newest first; filters `projectId`, `level`, `q`, `traceId`; `before` and `beforeId` of the last one load older logs |
+| `GET /metrics/names?projectId=` | The metrics an app sent in the last 7 days |
+| `GET /metrics?projectId=&metric=&range=` | One metric over time |
+| `GET/POST /dashboards`, `PATCH/DELETE /dashboards/{id}` | Your own dashboards; `charts` holds up to 20 graphs |
+| `GET/POST /alert-rules`, `PATCH/DELETE /alert-rules/{id}` | Limits; `kind` is `SLOW` (milliseconds) or `FAILING` (percent) |
+| `GET /alerts` | The newest 50 times that a limit was passed |
 | `GET /filters`, `GET /status` | Filter values; number of messages that could not be saved |
 | `GET /stream` | Live updates (Server-Sent Events) |
-| `GET/POST /projects`, `PATCH/DELETE /projects/{id}` | Projects. Deleting one **also deletes its issues and errors** |
+| `PATCH /projects/{id}` with `"storeLogs":true` | Save the logs of this project |
+| `GET/POST /projects`, `PATCH/DELETE /projects/{id}` | Projects. Deleting one **also deletes its issues, errors, alerts and measurements** |
 | `POST /projects/{id}/keys`, `PATCH /keys/{id}` | Add a key; turn a key on or off |
 
 Errors are deleted after 30 days (`TX_MONITOR_RETENTION_DAYS`). Issues and their counts stay.
+Performance data and logs are deleted after 7 days, metrics and past alerts after 30 days. One project saves at most 2,000,000 steps
+(`TX_MONITOR_TELEMETRY_SPANS_PER_DAY`), 1,000,000 logs (`TX_MONITOR_TELEMETRY_LOGS_PER_DAY`) and
+1,000,000 measurements (`TX_MONITOR_TELEMETRY_METRICS_PER_DAY`) a day; the rest of that day is dropped, errors never are.
+
+Logs are saved only for projects where this is turned on: Projects, Settings, Save logs.
+
+These retention times are set when the tables are created. Changing
+`TX_MONITOR_TELEMETRY_RETENTION_DAYS` or `TX_MONITOR_TELEMETRY_METRIC_RETENTION_DAYS` later has no effect on existing tables.
 
 ## Check
 
@@ -84,7 +103,7 @@ cd desktop/src-tauri && cargo test                   # desktop native side
 ## Stop and roll back
 
 `docker compose down` stops everything and keeps the data. `docker compose down -v` also **deletes
-all saved errors**.
+all saved errors, performance data, logs, metrics, dashboards and alerts**.
 
 ## Connect a FastAPI app: known behaviour
 
