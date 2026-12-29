@@ -1,8 +1,14 @@
 name: tx-monitor
 
+# Docker otherwise keeps every line for ever. This is at most 30 MB for each service.
+x-logging: &logging
+  driver: json-file
+  options: { max-size: 10m, max-file: "3" }
+
 x-server: &server
   image: tx-monitor-server:dev
   restart: unless-stopped
+  logging: *logging
   mem_limit: 768m
   depends_on:
     postgres: { condition: service_healthy }
@@ -26,6 +32,7 @@ services:
   postgres:
     image: postgres:18.7-alpine
     restart: unless-stopped
+    logging: *logging
     environment:
       POSTGRES_DB: txmonitor
       POSTGRES_USER: txmonitor
@@ -42,6 +49,7 @@ services:
   kafka:
     image: apache/kafka:4.4.0
     restart: unless-stopped
+    logging: *logging
     environment:
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
@@ -73,6 +81,7 @@ services:
     build: ./clickhouse
     image: tx-monitor-clickhouse
     restart: unless-stopped
+    logging: *logging
     environment:
       CLICKHOUSE_USER: txmonitor
       CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?run scripts/setup-dev.sh first}

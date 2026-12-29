@@ -135,6 +135,24 @@ cd desktop/src-tauri && cargo test                   # desktop native side
 `docker compose down` stops everything and keeps the data. `docker compose down -v` also **deletes
 all saved errors, performance data, logs, metrics, dashboards and alerts**.
 
+## Back up and restore
+
+```bash
+scripts/backup.sh /mnt/backup/tx-monitor      # accounts, projects, errors, dashboards, alerts and .env
+scripts/restore.sh /mnt/backup/tx-monitor/tx-monitor-2026-12-29-030000
+```
+
+Use a folder on another disk. The newest 14 backups are kept. They contain passwords and keys, so keep them private.
+Requests, logs and metrics are not included. For a backup every night at 3:00, run `crontab -e` and add this line
+with your own folders:
+
+```
+0 3 * * * "/home/me/tx-monitor/scripts/backup.sh" /mnt/backup/tx-monitor >> "$HOME/tx-monitor-backup.log" 2>&1
+```
+
+On a new computer, copy the file `env` of the backup to `.env` **before the first start**, instead of running
+`scripts/setup-dev.sh`. Then run `docker compose up -d --build --wait` and restore.
+
 ## Connect a FastAPI app: known behaviour
 
 FastAPI's CORS middleware does not add its headers to unhandled 500 errors. The browser then reports
